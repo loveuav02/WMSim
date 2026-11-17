@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no" />
+    <title>低空多模态态势 · Cesium 三维推演</title>
+    <script src="../Build/Cesium/Cesium.js"></script>
+    <link href="../Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
+    <style>
+      html, body, #cesiumContainer { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
+      #panel {
+        position: absolute; top: 14px; bottom: 14px; left: 14px; z-index: 999;
+        background: rgba(15, 26, 43, 0.88); color: #e8eef7;
+        border: 1px solid #3b557f; border-radius: 10px;
+        padding: 12px 14px; font: 13px/1.6 "Microsoft YaHei", sans-serif;
+        width: 300px; max-width: calc(100vw - 52px); overflow-y: auto;
+        backdrop-filter: blur(4px); box-sizing: border-box;
+      }
+      #panel .hd { font-size: 15px; font-weight: 700; margin-bottom: 6px; color: #7fb4ff; }
+      #panel .row { margin: 8px 0; }
+      #panel button {
+        background: #1e6fd9; color: #fff; border: none; border-radius: 6px;
+        padding: 6px 14px; font-size: 13px; cursor: pointer;
+      }
+      #panel button:hover { background: #2f82f0; }
+      #panel label { cursor: pointer; user-select: none; }
+      #panel input { accent-color: #38bdf8; vertical-align: -1px; }
+      #panel .group { border-top: 1px solid rgba(157,176,201,.25); padding-top: 8px; margin-top: 9px; }
+      #panel .group-title { color: #b9cbe2; font-weight: 700; margin-bottom: 4px; }
+      #panel .check-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+      #panel .check-row.modality-sensor-row { gap: 6px; }
+      #panel .modality-sensor-row .type-name { flex: 1; min-width: 0; white-space: nowrap; }
+      #panel .modality-trigger { flex:none; padding:3px 7px; border:1px solid #4a82b7; border-radius:5px;
+        background:#123451; color:#cceaff; font:11px "Microsoft YaHei",sans-serif; cursor:pointer; }
+      #panel .modality-trigger:hover { background:#1b527c; }
+      #panel input[data-sensor-kind] { flex:none; }
+      #panel .type-name { display: flex; align-items: center; gap: 6px; }
+      #panel .range-options { margin-left: 18px; color: #c4d2e3; }
+      #panel .range-options .check-row { min-height: 23px; }
+      #targetPanel {
+        position: absolute; top: 14px; bottom: 14px; right: 14px; z-index: 999;
+        background: rgba(15, 26, 43, 0.9); color: #e8eef7;
+        border: 1px solid #3b557f; border-radius: 10px;
+        padding: 12px 14px; font: 13px/1.55 "Microsoft YaHei", sans-serif;
+        width: 340px; max-width: calc(100vw - 52px); overflow: hidden;
+        backdrop-filter: blur(4px); box-sizing: border-box;
+        display: flex; flex-direction: column;
+      }
+      #targetPanel .target-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      #targetPanel .target-title { font-size: 15px; font-weight: 700; color: #7fb4ff; }
+      #target-count { color: #b9cbe2; font-size: 12px; }
+      #targetPanel .target-controls { display: flex; gap: 14px; padding: 8px 0; border-bottom: 1px solid rgba(157,176,201,.25); }
+      #targetPanel label { cursor: pointer; user-select: none; }
+      #targetPanel input { accent-color: #38bdf8; vertical-align: -1px; }
+      #target-list { overflow-y: auto; padding: 8px 0 4px; }
+      .target-item {
+        cursor: pointer; border: 1px solid rgba(105, 139, 180, .45); border-radius: 7px;
+        padding: 8px 9px; margin-bottom: 7px; background: rgba(24, 43, 69, .7);
+      }
+      .target-item:hover { border-color: #5c9bf1; background: rgba(39, 74, 117, .72); }
+      .target-item.selected { border-color: #63b3ff; box-shadow: inset 0 0 0 1px rgba(99,179,255,.35); background: rgba(39, 82, 128, .86); }
+      .target-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .target-id { color: #f8fbff; font-weight: 700; font-family: Consolas, monospace; }
+      .target-threat { color: #ffcf70; white-space: nowrap; font-size: 12px; }
+      .target-item-meta { color: #b9cbe2; font-size: 12px; margin-top: 3px; }
+      .target-item-visibility { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 6px; color: #cbd8e9; font-size: 12px; }
+      #target-detail { border-top: 1px solid rgba(157,176,201,.25); margin-top: 5px; padding-top: 9px; }
+      #target-detail .detail-title { color: #7fb4ff; font-weight: 700; margin-bottom: 5px; }
+      #target-detail .detail-grid { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 8px; font-size: 12px; }
+      #target-detail .detail-key { color: #9db0c9; }
+      #target-detail .detail-value { color: #e8eef7; overflow-wrap: anywhere; }
+      #target-detail .empty { color: #9db0c9; font-size: 12px; }
+      #alertPanel {
+        position: absolute; left: 330px; right: 370px; bottom: 42px; z-index: 999;
+        height: 150px; min-width: 360px; box-sizing: border-box;
+        display: flex; flex-direction: column; overflow: hidden;
+        background: rgba(15, 26, 43, .92); color: #e8eef7;
+        border: 1px solid rgba(255, 77, 109, .65); border-radius: 8px;
+        font: 12px/1.45 "Microsoft YaHei", sans-serif; backdrop-filter: blur(4px);
+      }
+      #alertPanel .alert-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 7px 11px; color: #ff9aaa; font-weight: 700;
+        border-bottom: 1px solid rgba(255, 77, 109, .3); background: rgba(91, 24, 39, .3);
+      }
+      #alert-count { color: #c6d3e4; font-weight: 400; }
+      #alert-log { flex: 1; overflow-y: auto; padding: 5px 10px 7px; scrollbar-color: #516c91 transparent; }
+      #alert-log .empty { color: #8fa3bd; padding: 8px 0; text-align: center; }
+      .alert-entry { display: grid; grid-template-columns: 145px 52px 1fr; gap: 8px; padding: 3px 0;
+        border-bottom: 1px dashed rgba(157,176,201,.16); font-family: Consolas, "Microsoft YaHei", monospace; }
+      .alert-time { color: #91a7c2; }
+      .alert-level { font-weight: 700; }
+      .alert-entry.detect .alert-level { color: #38bdf8; }
+      .alert-entry.nofly .alert-level { color: #ffb703; }
+      .alert-entry.core .alert-level { color: #ff4d6d; }
+      .alert-message { color: #e5edf7; overflow-wrap: anywhere; }
+      @media (max-width: 520px) {
+        #panel { top: 8px; bottom: auto; left: 8px; width: min(290px, calc(100vw - 32px)); max-height: 30vh; }
+        #targetPanel { top: auto; bottom: 136px; right: 8px; width: min(320px, calc(100vw - 32px)); max-height: 30vh; }
+        #alertPanel { left: 8px; right: 8px; bottom: 8px; width: auto; height: 120px; min-width: 0; }
+        .alert-entry { grid-template-columns: 68px 48px 1fr; }
+        .alert-time { overflow: hidden; direction: rtl; white-space: nowrap; }
+      }
+      @media (min-width: 521px) and (max-width: 1050px) {
+        #alertPanel { left: 330px; right: 14px; min-width: 0; }
+        #targetPanel { bottom: 204px; }
+      }
+      #panel .muted { color: #9db0c9; font-size: 12px; }
+      #scene_info { font-size: 12.5px; color: #d7e3f4; }
+      .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 0; vertical-align: -1px; }
+      #zone-legend { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); z-index: 998;
+        display: flex; gap: 14px; padding: 7px 12px; border: 1px solid rgba(116,151,194,.6);
+        border-radius: 7px; background: rgba(15,26,43,.84); color: #d7e3f4; font: 12px/1.2 "Microsoft YaHei", sans-serif;
+        backdrop-filter: blur(4px); pointer-events: none; }
+      #zone-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+      #zone-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+      /* Leave room for the decision-world module switcher above this full-screen view. */
+      #zone-legend { top: 62px; }
+      .zone-badge { display:inline-block; padding: 1px 5px; border-radius: 4px; font-size: 11px; margin-left: 5px; }
+      #modality-modal { width:min(94vw,1520px); height:min(92vh,960px); max-width:none; max-height:none;
+        padding:0; overflow:hidden; border:1px solid #42617c; border-radius:12px; background:#0a1422; color:#e8eef7;
+        box-shadow:0 24px 90px #0009; }
+      #modality-modal::backdrop { background:#020814c9; backdrop-filter:blur(3px); }
+      .optical-modal-head { height:54px; display:flex; align-items:center; justify-content:space-between; gap:12px;
+        padding:0 18px; border-bottom:1px solid #30455c; background:linear-gradient(100deg,#122944,#123a48);
+        font:600 15px "Microsoft YaHei",sans-serif; }
+      .optical-modal-head span { color:#a9c9e4; font-size:12px; font-weight:400; margin-left:8px; }
+      .optical-modal-head button { border:1px solid #60788e; border-radius:6px; background:#1a3045; color:#e8eef7;
+        padding:6px 12px; font:12px "Microsoft YaHei",sans-serif; cursor:pointer; }
+      .optical-modal-body { height:calc(100% - 54px); min-height:0; display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr); }
+      .optical-live-pane,.optical-eval-pane { min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+      .optical-live-pane { border-right:1px solid #2d4055; padding:12px; gap:8px; }
+      .optical-pane-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; flex:none; }
+      .optical-pane-heading strong { font-size:13px; color:#d9e9f7; }
+      #modality-live-state { font-size:11px; color:#91b4cb; text-align:right; }
+      #optical-feed-list { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+      .optical-feed-card { flex:none; border:1px solid #30465c; border-radius:8px; background:#0e1c2b; overflow:hidden; }
+      .optical-feed-title { display:flex; justify-content:space-between; gap:8px; padding:7px 10px; border-bottom:1px solid #263a4e;
+        color:#dbe9f6; font-size:12px; }
+      .optical-feed-title small { color:#8aa3b9; font-size:10px; }
+      .optical-feed-views { display:grid; grid-template-columns:1fr 1fr; gap:2px; background:#03070b; }
+      .optical-feed-view { position:relative; min-width:0; aspect-ratio:16/9; display:grid; place-items:center; overflow:hidden; background:#050a10; }
+      .optical-feed-view img { width:100%; height:100%; object-fit:contain; }
+      .optical-feed-view>span:not(.optical-waiting) { position:absolute; top:6px; left:7px; padding:2px 6px; border-radius:4px;
+        background:#07111dce; color:#c9deee; font-size:10px; pointer-events:none; }
+      .optical-feed-view .optical-waiting { position:absolute; color:#8297aa; font-size:11px; pointer-events:none; }
+      .optical-feed-view .optical-waiting[hidden] { display:none; }
+      .optical-empty { margin:auto; padding:22px 14px; color:#92a8bb; text-align:center; font-size:13px; }
+      .optical-eval-pane { background:#f4f6fa; }
+      .optical-eval-heading { height:38px; flex:none; padding:9px 12px; color:#c8daec; background:#10243a;
+        border-bottom:1px solid #30455c; font:600 12px "Microsoft YaHei",sans-serif; }
+      #modality-evaluation-frame { width:100%; height:100%; flex:1; min-height:0; border:0; background:#f4f6fa; }
+      @media(max-width:760px) {
+        #modality-modal { width:96vw; height:94vh; }
+        .optical-modal-head { height:48px; padding:0 10px; font-size:12px; }
+        .optical-modal-head span { display:none; }
+        .optical-modal-body { height:calc(100% - 48px); grid-template-columns:1fr; grid-template-rows:minmax(0,.8fr) minmax(0,1.2fr); }
+        .optical-live-pane { border-right:0; border-bottom:1px solid #2d4055; padding:8px; }
+        .optical-feed-card { flex:none; }
+        .optical-eval-heading { height:32px; padding:7px 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="cesiumContainer"></div>
+    <div id="zone-legend" aria-label="三层防护区域图例">
+      <span><i style="background:#ff4d6d"></i>核心区 · 1 km</span>
+      <span><i style="background:#ffb703"></i>禁飞区 · 3 km</span>
+      <span><i style="background:#38bdf8"></i>探测区 · 6 km</span>
+    </div>
+    <div id="panel">
+      <div class="hd">低空多模态态势 · Cesium 三维推演</div>
+      <div class="row" id="scene_info">正在加载数据…</div>
+      <div class="row"><button onclick="reload()">⟳ 加载最新推演</button></div>
+      <div class="group">
+        <div class="group-title">传感器显示</div>
+        <label class="check-row"><span>显示全部传感器</span><input id="sensor_all" type="checkbox" checked onchange="setSensorMaster(this.checked)"></label>
+        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#ffa500"></span>主动雷达</span><button class="modality-trigger" type="button" onclick="openModalityModal('active')" aria-haspopup="dialog">单模态</button><input aria-label="显示主动雷达" type="checkbox" checked data-sensor-kind="active_radar" onchange="setSensorKind(this)"></div>
+        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#1e90ff"></span>被动雷达</span><button class="modality-trigger" type="button" onclick="openModalityModal('passive')" aria-haspopup="dialog">单模态</button><input aria-label="显示被动雷达" type="checkbox" checked data-sensor-kind="passive_radar" onchange="setSensorKind(this)"></div>
+        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#ff3030"></span>光电传感器</span><button class="modality-trigger" type="button" onclick="openModalityModal('optical')" aria-haspopup="dialog">单模态</button><input aria-label="显示光电传感器" type="checkbox" checked data-sensor-kind="optical" onchange="setSensorKind(this)"></div>
+        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#32cd32"></span>声学传感器</span><button class="modality-trigger" type="button" onclick="openModalityModal('acoustic')" aria-haspopup="dialog">单模态</button><input aria-label="显示声学传感器" type="checkbox" checked data-sensor-kind="acoustic" onchange="setSensorKind(this)"></div>
+        <label class="check-row"><span>显示传感器名称</span><input id="sensor_labels" type="checkbox" checked onchange="setSensorLabels(this.checked)"></label>
+      </div>
+      <div class="group">
+        <label class="group-title check-row"><span>探测范围</span><input id="range_all" type="checkbox" checked onchange="setRangeMaster(this.checked)"></label>
+        <div class="range-options">
+          <div class="check-row"><span>主动雷达范围</span><input type="checkbox" checked data-range-kind="active_radar" onchange="setRangeKind(this)"></div>
+          <div class="check-row"><span>被动雷达范围</span><input type="checkbox" checked data-range-kind="passive_radar" onchange="setRangeKind(this)"></div>
+          <div class="check-row"><span>光电探测范围</span><input type="checkbox" checked data-range-kind="optical" onchange="setRangeKind(this)"></div>
+          <div class="check-row"><span>声学探测范围</span><input type="checkbox" checked data-range-kind="acoustic" onchange="setRangeKind(this)"></div>
+        </div>
+      </div>
+    </div>
+    <div id="targetPanel">
+      <div class="target-header">
+        <div class="target-title">目标列表</div>
+        <div id="target-count">0 个融合目标</div>
+      </div>
+      <div class="target-controls">
+        <label><input id="show_target_models" type="checkbox" checked onchange="setAllTargetModelsVisible(this.checked)"> 显示目标</label>
+        <label><input id="show_target_paths" type="checkbox" checked onchange="setAllTargetPathsVisible(this.checked)"> 融合轨迹</label>
+        <label><input id="show_truth_paths" type="checkbox" checked onchange="setTruthPathsVisible(this.checked)"> 真值航迹</label>
+      </div>
+      <div id="target-list"><div class="empty">正在等待融合目标数据…</div></div>
+      <div id="target-detail"><div class="empty">点击列表条目或地图中的目标，查看详细信息。</div></div>
+    </div>
+    <section id="alertPanel" aria-label="入侵告警日志">
+      <div class="alert-header"><span>⚠ 入侵告警日志</span><span id="alert-count">0 条记录</span></div>
+      <div id="alert-log" aria-live="polite"><div class="empty">暂无入侵告警</div></div>
+    </section>
+    <dialog id="modality-modal" aria-labelledby="modality-modal-title" onclick="if(event.target===this)closeModalityModal()">
+      <div class="optical-modal-head">
+        <div id="modality-modal-title"><strong id="modality-title">光电传感器 · 单模态</strong><span id="modality-subtitle">UE 实时画面与光学算法评估</span></div>
+        <button type="button" onclick="closeModalityModal()" aria-label="关闭单模态弹窗">关闭 ×</button>
+      </div>
+      <div class="optical-modal-body">
+        <section class="optical-live-pane" id="modality-live-pane" aria-label="传感器实时图像">
+          <div class="optical-pane-heading"><strong id="modality-live-title">UE 光学实时画面</strong><span id="modality-live-state" aria-live="polite">正在连接 UE…</span></div>
+          <div id="optical-feed-list"><div class="optical-empty">正在等待光电画面…</div></div>
+        </section>
+        <section class="optical-eval-pane" id="modality-eval-pane" aria-label="单模态算法评估">
+          <div class="optical-eval-heading" id="modality-eval-heading">光学单模态算法评估 · 最新推演结果</div>
+          <iframe id="modality-evaluation-frame" title="单模态算法评估结果"></iframe>
+        </section>
+      </div>
+    </dialog>
+    <script>
+      /* 数据由当前 GUI 同源提供，8000/8001 等端口均可独立运行。 */
+      const API_BASE = '';
+      let opticalModalPoll = null;
+      const MODALITY_CONFIG = {
+        active: {
+          title: '主动雷达', subtitle: '实时图像占位与主动雷达算法评估',
+          liveTitle: '主动雷达实时图像', placeholder: '主动雷达实时图像接口待接入。',
+          evaluation: '/results?embed=active'
+        },
+        passive: {
+          title: '被动雷达', subtitle: '实时图像占位与被动雷达算法评估',
+          liveTitle: '被动雷达实时图像', placeholder: '被动雷达实时图像接口待接入。',
+          evaluation: '/results?embed=passive'
+        },
+        optical: {
+          title: '光电传感器', subtitle: 'UE 实时画面与光学算法评估',
+          liveTitle: 'UE 光学实时画面', evaluation: '/results?embed=optical'
+        },
+        acoustic: {
+          title: '声学传感器', subtitle: '实时图像占位与声学算法评估',
+          liveTitle: '声学传感器实时图像', placeholder: '声学传感器实时图像接口待接入。',
+          evaluation: '/results?embed=acoustic'
+        }
+      };
+
+      function setOpticalMessage(message) {
+        const list=document.getElementById('optical-feed-list');
+        list.replaceChildren();
+        const empty=document.createElement('div'); empty.className='optical-empty'; empty.textContent=message;
+        list.appendChild(empty);
+      }
+
+      function renderOpticalModalFeeds(status) {
+        const list=document.getElementById('optical-feed-list');
+        const state=document.getElementById('modality-live-state');
+        // Older UE status files did not include kind; every entry in this
+        // stream is nevertheless an optical camera.
+        const optical=(status.sensors||[]).filter(sensor=>!sensor.kind||sensor.kind==='optical');
+        if(!optical.length){
+          const message=status.error || (status.state==='starting'||status.state==='queued'
+            ? '正在启动 UE，等待光电相机注册…' : '当前想定没有可用的光电实时画面。');
+          state.textContent=status.state==='failed'?'UE 启动失败':'等待光电相机…';
+          setOpticalMessage(message); return;
+        }
+        list.querySelectorAll('.optical-empty').forEach(empty=>empty.remove());
+        const live=optical.filter(sensor=>sensor.ready&&sensor.last_frame);
+        state.textContent=live.length ? `实时运行 · ${live.length} / ${optical.length} 路画面` :
+          (status.state==='failed' ? 'UE 启动失败' : status.state==='stopped' ? 'UE 已停止' :
+           status.state==='staged' ? '准备启动 UE…' : '等待 UE 首帧…');
+        const activeTokens=new Set();
+        for(const sensor of optical){
+          const token=String(sensor.token??'');
+          if(!/^[0-9A-Za-z_-]+$/.test(token)) continue;
+          activeTokens.add(token);
+          let card=list.querySelector(`[data-optical-token="${token}"]`);
+          if(!card){
+            card=document.createElement('article'); card.className='optical-feed-card'; card.dataset.opticalToken=token;
+            const title=document.createElement('div'); title.className='optical-feed-title';
+            const name=document.createElement('span'); name.className='optical-feed-name';
+            const ready=document.createElement('small'); ready.className='optical-feed-ready';
+            title.append(name,ready);
+            const views=document.createElement('div'); views.className='optical-feed-views';
+            for(const channel of ['visible','infrared']){
+              const view=document.createElement('div'); view.className='optical-feed-view';
+              const img=document.createElement('img'); img.alt=channel==='visible'?'UE 光学可见光':'UE 光学红外'; img.loading='lazy';
+              const label=document.createElement('span'); label.textContent=channel==='visible'?'可见光':'红外';
+              const waiting=document.createElement('span'); waiting.className='optical-waiting';
+              waiting.textContent=channel==='visible'?'等待可见光首帧':'等待红外首帧';
+              view.append(img,label,waiting); views.appendChild(view);
+            }
+            card.append(title,views); list.appendChild(card);
+          }
+          card.querySelector('.optical-feed-name').textContent=sensor.name||`光学传感器 ${sensor.id??''}`;
+          card.querySelector('.optical-feed-ready').textContent=sensor.ready?'实时画面':'等待首帧';
+          card.querySelectorAll('img').forEach((img,index)=>{
+            const channel=index===0?'visible':'infrared';
+            const waiting=img.parentElement.querySelector('.optical-waiting');
+            if(!sensor.ready||!sensor.last_frame){ img.removeAttribute('src'); waiting.hidden=false; return; }
+            const stamp=encodeURIComponent(sensor.last_frame);
+            const src=`/api/ue/frame/${encodeURIComponent(token)}/${channel}.jpg?t=${stamp}`;
+            if(img.dataset.frame!==stamp){ img.dataset.frame=stamp; img.src=src; }
+            waiting.hidden=true;
+          });
+        }
+        [...list.querySelectorAll('.optical-feed-card')].forEach(card=>{
+          if(!activeTokens.has(card.dataset.opticalToken)) card.remove();
+        });
+      }
+
+      async function pollOpticalModal(){
+        try{
+          const response=await fetch('/api/ue/status',{cache:'no-store'});
+          if(response.status===401){ location.href='/login?next=/portal#decision'; return; }
+          if(!response.ok) throw new Error('无法读取 UE 状态');
+          const status=await response.json(); renderOpticalModalFeeds(status);
+        }catch(error){ document.getElementById('modality-live-state').textContent='UE 状态暂不可用'; }
+      }
+
+      async function ensureOpticalRuntime(){
+        const state=document.getElementById('modality-live-state');
+        state.textContent='正在同步并启动当前想定 UE…';
+        try{
+          const response=await fetch('/api/ue/start-active',{
+            method:'POST',headers:{'Content-Type':'application/json'},body:'{}'
+          });
+          if(response.status===401){ location.href='/login?next=/portal#decision'; return; }
+          const result=await response.json();
+          if(!result.ok){ state.textContent='UE 启动失败'; setOpticalMessage(result.msg||'UE 启动失败'); return; }
+          state.textContent=result.already_running?'UE 已同步，等待最新帧…':'UE 正在启动，等待首帧…';
+          pollOpticalModal();
+        }catch(error){ state.textContent='UE 启动请求失败'; setOpticalMessage(String(error)); }
+      }
+
+      function openModalityModal(kind){
+        const config=MODALITY_CONFIG[kind]||MODALITY_CONFIG.optical;
+        const dialog=document.getElementById('modality-modal');
+        const frame=document.getElementById('modality-evaluation-frame');
+        const state=document.getElementById('modality-live-state');
+        if(opticalModalPoll){ clearInterval(opticalModalPoll); opticalModalPoll=null; }
+        document.getElementById('modality-title').textContent=`${config.title} · 单模态`;
+        document.getElementById('modality-subtitle').textContent=config.subtitle;
+        document.getElementById('modality-live-title').textContent=config.liveTitle;
+        document.getElementById('modality-eval-heading').textContent=`${config.title}单模态算法评估 · 最新推演结果`;
+        document.getElementById('modality-live-pane').setAttribute('aria-label',config.liveTitle);
+        document.getElementById('modality-eval-pane').setAttribute('aria-label',`${config.title}单模态算法评估`);
+        frame.title=`${config.title}单模态算法评估结果`;
+        if(frame.dataset.modality!==kind){ frame.dataset.modality=kind; frame.src=config.evaluation; }
+        if(kind==='optical'){
+          state.textContent='正在连接 UE…';
+          setOpticalMessage('正在等待光电画面…');
+          ensureOpticalRuntime(); opticalModalPoll=setInterval(pollOpticalModal,500);
+        }else{
+          state.textContent='接口待接入';
+          setOpticalMessage(config.placeholder);
+        }
+        if(!dialog.open) dialog.showModal();
+      }
+      function closeModalityModal(){
+        const dialog=document.getElementById('modality-modal');
+        if(dialog.open) dialog.close();
+      }
+      document.getElementById('modality-modal').addEventListener('close',()=>{
+        if(opticalModalPoll){ clearInterval(opticalModalPoll); opticalModalPoll=null; }
+      });
+
+      Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiIwZjUwNjM3Ni1iMDA3LTQ1MGMtODAwYS05YjFiYWRhNDg3ZmEiLCJpZCI6MjQzMjIyLCJpYXQiOjE3MjY5OTcyMTJ9.WthOUhKTBnSzE5bTD3nsUkkgzz7HwmW2R-Vvmb5G4vo';
+      const viewer = new Cesium.Viewer('cesiumContainer', {
+        animation: true, timeline: true,
+        baseLayerPicker: false, geocoder: false, sceneModePicker: true,
+        navigationHelpButton: false, infoBox: false, selectionIndicator: false,
+        shouldAnimate: true, scene3DOnly: false,
+      });
+      viewer._cesiumWidget._creditContainer.style.display = 'none';
+      viewer.terrainProvider = Cesium.createWorldTerrain({
+        requestWaterMask: false, requestVertexNormals: true,
+      });
+
+      const KIND_COLOR = {
+        active_radar: Cesium.Color.ORANGE, passive_radar: Cesium.Color.DODGERBLUE,
+        optical: Cesium.Color.RED, acoustic: Cesium.Color.LIME,
+      };
+      /* 传感器基础比例；GLB 为 Y-up，底部偏移用于对齐场景中的安装高度。
+         显示时通过 minimumPixelSize 保证拉远视角后仍能看清模型。 */
+      const SENSOR_MODEL_BY_KIND = {
+        active_radar: { uri: '../Models/active_radar.glb', scale: 20.0, baseOffset: 20 },
+        passive_radar: { uri: '../Models/passive_radar.glb', scale: 60.0 / 22000.0, baseOffset: 0 },
+        optical: { uri: '../Models/optical_camera.glb', scale: 25, baseOffset: 0 },
+        acoustic: { uri: '../Models/acoustic_array.glb', scale: 5 / 0.183, baseOffset: 0 },
+      };
+      /* 目标配色与结果页/算法图统一: matplotlib TAB10, 按目标号 1 开始 (1=蓝 2=橙 3=绿 4=红 5=紫 6=棕) */
+      const TCOLORS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'];
+      const tcol = (i) => Cesium.Color.fromCssColorString(TCOLORS[(Math.abs(parseInt(i) || 1) - 1) % TCOLORS.length]);
+
+      /* 目标类别 -> 三维模型自动选型 (与 GUI 场景目标机型对齐:
+         消费级无人机=四旋翼 / 固定翼无人机=螺旋桨机 / 巡航导弹/巡飞弹=导弹) */
+      const MODEL_BY_CLASS = {
+        '消费级无人机': { uri: '../Models/wrj.glb', scale: 2.0, minPx: 56 },
+        '固定翼无人机': { uri: '../Models/Cesium_Air.glb', scale: 8.0, minPx: 52 },
+        '巡航导弹': { uri: '../Models/daodan.glb', scale: 1.0, minPx: 46 },
+        '巡飞弹': { uri: '../Models/daodan.glb', scale: 0.7, minPx: 42 },
+      };
+      const MODEL_DEFAULT = { uri: '../Models/wrj.glb', scale: 2.0, minPx: 56 };
+
+      /* 威胁值采用融合结果的 0~1 口径：低 < 0.33，中 < 0.66，高 >= 0.66。
+         呼吸圈与飞行目标共用同一三维位置，模型通过深度测试显示在圈的上方。 */
+      const THREAT_RING_LEVELS = {
+        low: { label: '低威胁', color: Cesium.Color.fromCssColorString('#36e87c'), radius: 100, period: 6.0 },
+        medium: { label: '中威胁', color: Cesium.Color.fromCssColorString('#ffd43b'), radius: 150, period: 5.0 },
+        high: { label: '高威胁', color: Cesium.Color.fromCssColorString('#ff4d45'), radius: 200, period: 3.8 },
+        other: { label: '其他威胁', color: Cesium.Color.fromCssColorString('#d1d5db'), radius: 100, period: 3.2 },
+      };
+      function threatRingLevel(value) {
+        const threat = Number(value);
+        if (!Number.isFinite(threat) || threat < 0 || threat > 1) return THREAT_RING_LEVELS.other;
+        if (threat < 0.33) return THREAT_RING_LEVELS.low;
+        if (threat < 0.66) return THREAT_RING_LEVELS.medium;
+        return THREAT_RING_LEVELS.high;
+      }
+
+      function createThreatRing(positionProperty, threatValue, phase) {
+        const level = threatRingLevel(threatValue);
+        const segmentCount = 64;
+        const positions = Array.from({ length: segmentCount }, () => new Cesium.Cartesian3());
+        const hierarchy = new Cesium.PolygonHierarchy(positions);
+        const centerScratch = new Cesium.Cartesian3();
+        const localScratch = new Cesium.Cartesian3();
+        const transformScratch = new Cesium.Matrix4();
+        const pulse = (time) => {
+          const seconds = Cesium.JulianDate.toDate(time).getTime() / 1000;
+          return (Math.sin((seconds / level.period + phase) * Cesium.Math.TWO_PI) + 1) / 2;
+        };
+        const ringColor = new Cesium.CallbackProperty((time, result) =>
+          Cesium.Color.clone(level.color, result).withAlpha(0.52 - pulse(time) * 0.22, result), false);
+        const outlineColor = new Cesium.CallbackProperty((time, result) =>
+          Cesium.Color.clone(level.color, result).withAlpha(0.98 - pulse(time) * 0.22, result), false);
+        const ringPositions = new Cesium.CallbackProperty((time) => {
+          const center = positionProperty.getValue(time, centerScratch);
+          if (!center) return undefined;
+          // 从接近中心的小圆平滑扩张至当前配置的最大半径，再循环收缩。
+          const radius = 6 + ((level.radius + 25) * 5.0 - 6) * pulse(time);
+          Cesium.Transforms.eastNorthUpToFixedFrame(center, undefined, transformScratch);
+          for (let i = 0; i < segmentCount; i++) {
+            const angle = Cesium.Math.TWO_PI * i / segmentCount;
+            localScratch.x = Math.cos(angle) * radius;
+            localScratch.y = Math.sin(angle) * radius;
+            localScratch.z = 0;
+            Cesium.Matrix4.multiplyByPoint(transformScratch, localScratch, positions[i]);
+          }
+          return hierarchy;
+        }, false);
+        return {
+          level: level,
+          polygon: {
+            hierarchy: ringPositions,
+            perPositionHeight: true,
+            material: new Cesium.ColorMaterialProperty(ringColor),
+            outline: true,
+            outlineColor: outlineColor,
+            outlineWidth: 3,
+          },
+        };
+      }
+
+      /* Separate sensor visuals so display controls never alter simulation data. */
+      const ds = { fusion: new Cesium.CustomDataSource('fusion'),
+                   truth: new Cesium.CustomDataSource('truth'),
+                   sensorModels: new Cesium.CustomDataSource('sensor-models'),
+                   sensorLabels: new Cesium.CustomDataSource('sensor-labels'),
+                   sensorRanges: new Cesium.CustomDataSource('sensor-ranges'),
+                   protectionZones: new Cesium.CustomDataSource('protection-zones') };
+      Object.values(ds).forEach((d) => viewer.dataSources.add(d));
+      const fusionTargets = new Map();
+      const truthEntities = new Map();
+      let selectedTargetId = null;
+      let targetModelsVisible = true;
+      let targetPathsVisible = true;
+      let truthPathsVisible = true;
+      let lastDetailRefreshAt = 0;
+      const SENSOR_KINDS = ['active_radar', 'passive_radar', 'optical', 'acoustic'];
+      const sensorEntities = { models: {}, labels: {}, ranges: {} };
+      SENSOR_KINDS.forEach((kind) => {
+        sensorEntities.models[kind] = [];
+        sensorEntities.labels[kind] = [];
+        sensorEntities.ranges[kind] = [];
+      });
+      const sensorDisplay = {
+        all: true, labels: true, ranges: true,
+        kinds: Object.fromEntries(SENSOR_KINDS.map((kind) => [kind, true])),
+        rangeKinds: Object.fromEntries(SENSOR_KINDS.map((kind) => [kind, true])),
+      };
+      const ZONES = [
+        { key: 'core', label: '核心区', radius: 1000, color: Cesium.Color.fromCssColorString('#ff4d6d') },
+        { key: 'nofly', label: '禁飞区', radius: 3000, color: Cesium.Color.fromCssColorString('#ffb703') },
+        { key: 'detect', label: '探测区', radius: 6000, color: Cesium.Color.fromCssColorString('#38bdf8') },
+      ];
+      const zoneCenter = { lon: 0, lat: 0, cartesian: null };
+      function zoneForTelemetry(telemetry) {
+        if (!telemetry || !zoneCenter.cartesian) return { key: 'outside', label: '区域外', color: Cesium.Color.GRAY, distance: null };
+        const point = Cesium.Cartesian3.fromDegrees(telemetry.lon, telemetry.lat, 0);
+        const distance = Cesium.Cartesian3.distance(zoneCenter.cartesian, point);
+        const zone = ZONES.find((item) => distance <= item.radius);
+        return zone ? Object.assign({}, zone, { distance: distance }) :
+          { key: 'outside', label: '区域外', color: Cesium.Color.GRAY, distance: distance };
+      }
+      const alertRecords = [];
+      const MAX_ALERT_RECORDS = 200;
+      function formatAlertTime(julianDate) {
+        const date = Cesium.JulianDate.toDate(julianDate);
+        const pad = (value) => String(value).padStart(2, '0');
+        return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' +
+          pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
+      }
+      function renderAlertLog() {
+        const container = document.getElementById('alert-log');
+        document.getElementById('alert-count').textContent = alertRecords.length + ' 条记录';
+        container.replaceChildren();
+        if (!alertRecords.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = '暂无入侵告警';
+          container.append(empty);
+          return;
+        }
+        alertRecords.forEach((record) => {
+          const entry = document.createElement('div');
+          entry.className = 'alert-entry ' + record.zoneKey;
+          const time = document.createElement('span');
+          time.className = 'alert-time';
+          time.textContent = record.time;
+          const level = document.createElement('span');
+          level.className = 'alert-level';
+          level.textContent = record.zoneLabel;
+          const message = document.createElement('span');
+          message.className = 'alert-message';
+          message.textContent = record.message;
+          entry.append(time, level, message);
+          container.append(entry);
+        });
+        container.scrollTop = container.scrollHeight;
+      }
+      function appendIntrusionAlert(target, zone) {
+        const distanceText = zone.distance == null ? '' : '，距中心 ' + formatNumber(zone.distance / 1000, 2) + ' km';
+        alertRecords.push({
+          time: formatAlertTime(viewer.clock.currentTime),
+          zoneKey: zone.key,
+          zoneLabel: zone.label,
+          message: '目标 #' + target.id + '（' + (target.meta.class_fused || '类型未知') + '）进入' + zone.label + distanceText,
+        });
+        if (alertRecords.length > MAX_ALERT_RECORDS) alertRecords.splice(0, alertRecords.length - MAX_ALERT_RECORDS);
+        renderAlertLog();
+      }
+      function resetAlertLog() {
+        alertRecords.length = 0;
+        renderAlertLog();
+      }
+      function refreshSensorVisibility() {
+        SENSOR_KINDS.forEach((kind) => {
+          const enabled = sensorDisplay.kinds[kind];
+          sensorEntities.models[kind].forEach((entity) => { entity.show = enabled; });
+          sensorEntities.labels[kind].forEach((entity) => { entity.show = enabled && sensorDisplay.labels; });
+          sensorEntities.ranges[kind].forEach((entity) => {
+            entity.show = sensorDisplay.rangeKinds[kind];
+          });
+        });
+      }
+
+      function syncSensorMaster() {
+        sensorDisplay.all = SENSOR_KINDS.every((kind) => sensorDisplay.kinds[kind]) && sensorDisplay.labels;
+        document.getElementById('sensor_all').checked = sensorDisplay.all;
+      }
+
+      function setSensorMaster(enabled) {
+        SENSOR_KINDS.forEach((kind) => {
+          sensorDisplay.kinds[kind] = enabled;
+          const input = document.querySelector('[data-sensor-kind="' + kind + '"]');
+          if (input) input.checked = enabled;
+        });
+        sensorDisplay.labels = enabled;
+        document.getElementById('sensor_labels').checked = enabled;
+        syncSensorMaster();
+        refreshSensorVisibility();
+      }
+
+      function setSensorKind(input) {
+        sensorDisplay.kinds[input.dataset.sensorKind] = input.checked;
+        syncSensorMaster();
+        refreshSensorVisibility();
+      }
+
+      function setSensorLabels(visible) {
+        sensorDisplay.labels = visible;
+        syncSensorMaster();
+        refreshSensorVisibility();
+      }
+
+      function setRangeMaster(enabled) {
+        sensorDisplay.ranges = enabled;
+        SENSOR_KINDS.forEach((kind) => {
+          sensorDisplay.rangeKinds[kind] = enabled;
+          const input = document.querySelector('[data-range-kind="' + kind + '"]');
+          if (input) input.checked = enabled;
+        });
+        document.getElementById('range_all').checked = enabled;
+        refreshSensorVisibility();
+      }
+
+      function setRangeKind(input) {
+        sensorDisplay.rangeKinds[input.dataset.rangeKind] = input.checked;
+        sensorDisplay.ranges = SENSOR_KINDS.every((kind) => sensorDisplay.rangeKinds[kind]);
+        document.getElementById('range_all').checked = sensorDisplay.ranges;
+        refreshSensorVisibility();
+      }
+
+      function setTargetModelVisible(gid, visible) {
+        const target = fusionTargets.get(String(gid));
+        if (!target) return;
+        target.modelVisible = visible;
+        target.entity.model.show = target.modelVisible;
+        target.entity.label.show = target.modelVisible;
+        target.threatRing.show = target.modelVisible;
+      }
+
+      function setTargetPathVisible(gid, visible) {
+        const target = fusionTargets.get(String(gid));
+        if (!target) return;
+        target.pathVisible = visible;
+        target.entity.path.show = target.pathVisible;
+      }
+
+      function setTargetTruthPathVisible(gid, visible) {
+        const target = fusionTargets.get(String(gid));
+        if (!target) return;
+        target.truthPathVisible = visible;
+        if (target.truthEntity) target.truthEntity.show = target.truthPathVisible;
+      }
+
+      function setAllTargetModelsVisible(visible) {
+        targetModelsVisible = visible;
+        fusionTargets.forEach((target) => setTargetModelVisible(target.id, visible));
+        renderTargetList();
+      }
+
+      function setAllTargetPathsVisible(visible) {
+        targetPathsVisible = visible;
+        fusionTargets.forEach((target) => setTargetPathVisible(target.id, visible));
+        renderTargetList();
+      }
+
+      function setTruthPathsVisible(visible) {
+        truthPathsVisible = visible;
+        fusionTargets.forEach((target) => setTargetTruthPathVisible(target.id, visible));
+        document.getElementById('show_truth_paths').checked = visible;
+        truthEntities.forEach((entity, tid) => {
+          if (!fusionTargets.has(tid)) entity.show = visible;
+        });
+      }
+
+      function syncTargetMasterControls() {
+        const targets = Array.from(fusionTargets.values());
+        const truthTargets = targets.filter((target) => target.truthEntity);
+        if (targets.length) {
+          targetModelsVisible = targets.every((target) => target.modelVisible);
+          targetPathsVisible = targets.every((target) => target.pathVisible);
+        }
+        if (truthTargets.length) truthPathsVisible = truthTargets.every((target) => target.truthPathVisible);
+        document.getElementById('show_target_models').checked = targetModelsVisible;
+        document.getElementById('show_target_paths').checked = targetPathsVisible;
+        document.getElementById('show_truth_paths').checked = truthPathsVisible;
+      }
+
+      function formatNumber(value, fractionDigits) {
+        return Number.isFinite(value) ? value.toFixed(fractionDigits) : '暂无数据';
+      }
+
+      function getTargetTelemetry(target) {
+        const rows = target.rows || [];
+        if (!rows.length) return null;
+        const timeSec = Cesium.JulianDate.toDate(viewer.clock.currentTime).getTime() / 1000;
+        let rightIndex = rows.findIndex((row) => row[0] >= timeSec);
+        if (rightIndex < 0) rightIndex = rows.length - 1;
+        const leftIndex = Math.max(0, rightIndex - 1);
+        const left = rows[leftIndex];
+        const right = rows[rightIndex];
+        const duration = Math.max(right[0] - left[0], 0);
+        const ratio = duration > 0 ? Math.max(0, Math.min(1, (timeSec - left[0]) / duration)) : 0;
+        const lon = left[1] + (right[1] - left[1]) * ratio;
+        const lat = left[2] + (right[2] - left[2]) * ratio;
+        const alt = left[3] + (right[3] - left[3]) * ratio;
+        let speed = null;
+        if (duration > 0) {
+          const start = Cesium.Cartesian3.fromDegrees(left[1], left[2], left[3]);
+          const stop = Cesium.Cartesian3.fromDegrees(right[1], right[2], right[3]);
+          speed = Cesium.Cartesian3.distance(start, stop) / duration;
+        }
+        return { lon, lat, alt, speed };
+      }
+
+      function renderTargetDetail() {
+        const detail = document.getElementById('target-detail');
+        const target = fusionTargets.get(String(selectedTargetId));
+        if (!target) {
+          detail.innerHTML = '<div class="empty">点击列表条目或地图中的目标，查看详细信息。</div>';
+          return;
+        }
+        const telemetry = getTargetTelemetry(target);
+        const zone = zoneForTelemetry(telemetry);
+        const rows = [
+          ['目标 ID', target.id],
+          ['融合类型', target.meta.class_fused || '暂无数据'],
+          ['真值类型', target.meta.class_true || '暂无数据'],
+          ['威胁值', target.meta.threat_mean != null ? String(target.meta.threat_mean) : '暂无数据'],
+          ['融合置信度', target.meta.mean_conf != null ? String(target.meta.mean_conf) : '暂无数据'],
+          ['经度', telemetry ? formatNumber(telemetry.lon, 6) + '°' : '暂无数据'],
+          ['纬度', telemetry ? formatNumber(telemetry.lat, 6) + '°' : '暂无数据'],
+          ['高度', telemetry ? formatNumber(telemetry.alt, 1) + ' m' : '暂无数据'],
+          ['速度', telemetry ? formatNumber(telemetry.speed, 1) + ' m/s' : '暂无数据'],
+          ['防护区域', zone.label],
+          ['距核心中心', zone.distance != null ? formatNumber(zone.distance / 1000, 2) + ' km' : '暂无数据'],
+        ];
+        detail.replaceChildren();
+        const title = document.createElement('div');
+        title.className = 'detail-title';
+        title.textContent = '目标详情 · ' + target.id;
+        const grid = document.createElement('div');
+        grid.className = 'detail-grid';
+        rows.forEach(([key, value]) => {
+          const keyNode = document.createElement('div');
+          keyNode.className = 'detail-key';
+          keyNode.textContent = key;
+          const valueNode = document.createElement('div');
+          valueNode.className = 'detail-value';
+          valueNode.textContent = value;
+          grid.append(keyNode, valueNode);
+        });
+        detail.append(title, grid);
+      }
+
+      function renderTargetList() {
+        const list = document.getElementById('target-list');
+        const count = document.getElementById('target-count');
+        count.textContent = fusionTargets.size + ' 个融合目标';
+        list.replaceChildren();
+        if (!fusionTargets.size) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = '暂无融合目标。';
+          list.append(empty);
+          return;
+        }
+        fusionTargets.forEach((target) => {
+          const item = document.createElement('div');
+          item.className = 'target-item' + (target.id === String(selectedTargetId) ? ' selected' : '');
+          item.onclick = () => selectTarget(target.id);
+
+          const head = document.createElement('div');
+          head.className = 'target-item-head';
+          const id = document.createElement('span');
+          id.className = 'target-id';
+          id.textContent = 'ID ' + target.id;
+          const zone = zoneForTelemetry(getTargetTelemetry(target));
+          const zoneTag = document.createElement('span');
+          zoneTag.className = 'zone-badge';
+          zoneTag.textContent = zone.label;
+          zoneTag.style.color = zone.color.toCssColorString();
+          zoneTag.style.border = '1px solid ' + zone.color.toCssColorString();
+          id.append(zoneTag);
+          const threat = document.createElement('span');
+          threat.className = 'target-threat';
+          threat.textContent = '威胁值 ' + (target.meta.threat_mean != null ? target.meta.threat_mean : '暂无数据');
+          head.append(id, threat);
+
+          const meta = document.createElement('div');
+          meta.className = 'target-item-meta';
+          meta.textContent = target.meta.class_fused || target.meta.class_true || '类型暂无数据';
+
+          const visibility = document.createElement('div');
+          visibility.className = 'target-item-visibility';
+          [['目标', 'modelVisible', setTargetModelVisible],
+            ['融合轨迹', 'pathVisible', setTargetPathVisible],
+            ['真值轨迹', 'truthPathVisible', setTargetTruthPathVisible]].forEach(([label, field, handler]) => {
+            const labelNode = document.createElement('label');
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.checked = target[field];
+            input.disabled = field === 'truthPathVisible' && !target.truthEntity;
+            if (input.disabled) labelNode.title = '该目标没有对应的真值轨迹';
+            input.onmousedown = (event) => event.stopPropagation();
+            input.onclick = (event) => event.stopPropagation();
+            input.onchange = () => {
+              handler(target.id, input.checked);
+              syncTargetMasterControls();
+              renderTargetList();
+            };
+            labelNode.append(input, ' ' + label);
+            visibility.append(labelNode);
+          });
+          item.append(head, meta, visibility);
+          list.append(item);
+        });
+      }
+
+      function selectTarget(gid) {
+        const target = fusionTargets.get(String(gid));
+        if (!target) return;
+        selectedTargetId = target.id;
+        fusionTargets.forEach((record) => {
+          record.entity.model.silhouetteSize = record.id === target.id ? 3.0 : 0.0;
+          record.entity.label.fillColor = record.id === target.id ? Cesium.Color.YELLOW : record.color;
+        });
+        viewer.selectedEntity = target.entity;
+        renderTargetList();
+        renderTargetDetail();
+      }
+
+      const targetClickHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+      targetClickHandler.setInputAction((movement) => {
+        const picked = viewer.scene.pick(movement.position);
+        const entity = picked && picked.id;
+        if (entity && entity._targetListId != null) selectTarget(entity._targetListId);
+      }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+      viewer.clock.onTick.addEventListener(() => {
+        const now = Date.now();
+        if (now - lastDetailRefreshAt < 500) return;
+        lastDetailRefreshAt = now;
+        let changed = false;
+        fusionTargets.forEach((target) => {
+          const zone = zoneForTelemetry(getTargetTelemetry(target));
+          if (target.zoneKey !== zone.key) {
+            if (zone.key !== 'outside') appendIntrusionAlert(target, zone);
+            target.zoneKey = zone.key;
+            target.entity.label.text = '#' + target.id + ' ' +
+              (target.meta.class_fused || '') + ' · ' + zone.label;
+            changed = true;
+          }
+        });
+        if (changed) renderTargetList();
+        if (selectedTargetId) renderTargetDetail();
+      });
+
+      function sampleProp(rows) {
+        /* rows: [[t unix秒, lon, lat, alt, ...], ...] -> 线性插值位置属性 */
+        const prop = new Cesium.SampledPositionProperty();
+        prop.setInterpolationOptions({ interpolationDegree: 1,
+                                       interpolationAlgorithm: Cesium.LinearApproximation });
+        rows.forEach((p) => prop.addSample(
+          Cesium.JulianDate.fromDate(new Date(p[0] * 1000)),
+          Cesium.Cartesian3.fromDegrees(p[1], p[2], Math.max(p[3], 8))));
+        return prop;
+      }
+
+      let situationLoadSequence = 0;
+      function clearSituation() {
+        Object.values(ds).forEach((d) => d.entities.removeAll());
+        fusionTargets.clear();
+        truthEntities.clear();
+        selectedTargetId = null;
+        resetAlertLog();
+        viewer.selectedEntity = undefined;
+        renderTargetList();
+        renderTargetDetail();
+        SENSOR_KINDS.forEach((kind) => {
+          sensorEntities.models[kind] = [];
+          sensorEntities.labels[kind] = [];
+          sensorEntities.ranges[kind] = [];
+        });
+      }
+
+      async function loadSituation() {
+        const requestSequence = ++situationLoadSequence;
+        const st = document.getElementById('scene_info');
+        st.textContent = '正在获取推演数据…';
+        clearSituation();
+        let rep;
+        try {
+          rep = await (await fetch(API_BASE + '/api/situation/cesium', {cache: 'no-store'})).json();
+        } catch (e) {
+          if (requestSequence !== situationLoadSequence) return;
+          st.textContent = '❌ 请求失败: ' + e + '（请确认当前系统服务已启动）';
+          return;
+        }
+        if (requestSequence !== situationLoadSequence) return;
+        if (!rep.ok) { st.textContent = '❌ ' + rep.msg; return; }
+        const dur = Math.max(rep.t1 - rep.t0, 1);
+
+        /* ---- 三层防护区域: 以场景中心为圆心，半透明圆面+边界线 ---- */
+        const c = rep.center || [116.397, 39.909, 50];
+        zoneCenter.lon = c[0];
+        zoneCenter.lat = c[1];
+        zoneCenter.cartesian = Cesium.Cartesian3.fromDegrees(c[0], c[1], 0);
+        ZONES.slice().reverse().forEach((zone) => {
+          ds.protectionZones.entities.add({
+            position: zoneCenter.cartesian,
+            ellipse: {
+              semiMajorAxis: zone.radius, semiMinorAxis: zone.radius,
+              height: 8, material: zone.color.withAlpha(0.10),
+              outline: true, outlineColor: zone.color.withAlpha(0.9), outlineWidth: 3,
+            },
+          });
+          const labelLon = c[0] + zone.radius / (111320 * Math.max(Math.cos(Cesium.Math.toRadians(c[1])), 0.15));
+          ds.protectionZones.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(labelLon, c[1], 20),
+            label: {
+              text: zone.label + '  ' + (zone.radius / 1000) + ' km',
+              fillColor: zone.color, font: '13px sans-serif',
+              style: Cesium.LabelStyle.FILL_AND_OUTLINE, outlineColor: Cesium.Color.BLACK,
+              pixelOffset: new Cesium.Cartesian2(8, -8),
+              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 30000),
+            },
+          });
+        });
+
+        /* ---- 时钟: 同步推演时间轴, 循环播放 ---- */
+        const start = Cesium.JulianDate.fromDate(new Date(rep.t0 * 1000));
+        const stop = Cesium.JulianDate.fromDate(new Date((rep.t1 + 1) * 1000));
+        viewer.clock.startTime = start.clone();
+        viewer.clock.stopTime = stop.clone();
+        viewer.clock.currentTime = start.clone();
+        viewer.clock.clockRange = Cesium.ClockRange.LOOP_STOP;
+        viewer.clock.multiplier = 1;
+        viewer.clock.shouldAnimate = true;
+        try { viewer.timeline.zoomTo(start, stop); } catch (e) {}
+
+        /* ---- 传感器布设: 半球遮罩 + 随视距缩放模型 + 标签 (按场景坐标落位) ---- */
+        let maxRange = 5000;
+        (rep.sensors || []).forEach((s) => {
+          const col = KIND_COLOR[s.kind] || Cesium.Color.YELLOW;
+          const pos = Cesium.Cartesian3.fromDegrees(s.lon, s.lat, s.alt);
+          const sensorModel = SENSOR_MODEL_BY_KIND[s.kind];
+          const modelPos = sensorModel
+            ? Cesium.Cartesian3.fromDegrees(s.lon, s.lat, s.alt + sensorModel.baseOffset)
+            : pos;
+          const modelEntity = ds.sensorModels.entities.add({
+            position: modelPos,
+            model: sensorModel ? {
+              uri: sensorModel.uri,
+              scale: sensorModel.scale,
+              // 与飞行目标相同，拉远时自动放大，保持约 56 像素的最小显示尺寸。
+              minimumPixelSize: 56,
+              runAnimations: false,
+            } : undefined,
+            point: sensorModel ? undefined : {
+              pixelSize: 12, color: col, outlineColor: Cesium.Color.WHITE, outlineWidth: 1,
+            },
+          });
+          const kind = SENSOR_KINDS.includes(s.kind) ? s.kind : 'active_radar';
+          sensorEntities.models[kind].push(modelEntity);
+          const labelEntity = ds.sensorLabels.entities.add({
+            position: modelPos,
+            label: { text: s.name, font: '13pt sans-serif', fillColor: col,
+                     style: Cesium.LabelStyle.FILL_AND_OUTLINE, outlineColor: Cesium.Color.BLACK,
+                     pixelOffset: new Cesium.Cartesian2(0, -16),
+                     verticalOrigin: Cesium.VerticalOrigin.BOTTOM },
+          });
+          sensorEntities.labels[kind].push(labelEntity);
+          const rangeEntity = ds.sensorRanges.entities.add({
+            position: pos,
+            ellipsoid: {
+              radii: new Cesium.Cartesian3(s.range_m, s.range_m, s.range_m),
+              maximumCone: Cesium.Math.toRadians(90),
+              material: col.withAlpha(0.08), outline: true,
+              outlineColor: col.withAlpha(0.5),
+            },
+          });
+          sensorEntities.ranges[kind].push(rangeEntity);
+          maxRange = Math.max(maxRange, s.range_m);
+        });
+        refreshSensorVisibility();
+
+        /* ---- 融合态势: 按类别选型模型 + 平滑航迹 + 类别/置信标签 ---- */
+        Object.keys(rep.fused || {}).forEach((gid) => {
+          const rows = (rep.smooth || {})[gid] || rep.fused[gid];
+          const meta = (rep.targets || {})[gid] || {};
+          const prop = sampleProp(rows);
+          const name = '#' + gid + ' ' + (meta.class_fused || '') +
+                       (meta.mean_conf != null ? ' · 置信' + meta.mean_conf : '');
+          const mdl = MODEL_BY_CLASS[meta.class_fused] || MODEL_DEFAULT;
+          const color = tcol(gid);
+          const threatRing = ds.fusion.entities.add(createThreatRing(prop, meta.threat_mean, Number(gid) || 0));
+          threatRing._targetListId = String(gid);
+          const entity = ds.fusion.entities.add({
+            position: prop,
+            orientation: new Cesium.VelocityOrientationProperty(prop),
+            model: { uri: mdl.uri, scale: mdl.scale, minimumPixelSize: mdl.minPx,
+                     silhouetteColor: Cesium.Color.CYAN, silhouetteSize: 0 },
+            path: { width: 3, material: new Cesium.ColorMaterialProperty(color),
+                    leadTime: dur + 2, trailTime: dur + 2, resolution: 1 },
+            label: { text: name, font: '12pt sans-serif', fillColor: color,
+                     style: Cesium.LabelStyle.FILL_AND_OUTLINE, outlineColor: Cesium.Color.BLACK,
+                     pixelOffset: new Cesium.Cartesian2(0, -36),
+                     verticalOrigin: Cesium.VerticalOrigin.BOTTOM },
+          });
+          entity._targetListId = String(gid);
+          fusionTargets.set(String(gid), {
+            id: String(gid), entity, threatRing, rows, meta, color,
+            modelVisible: true, pathVisible: true,
+          });
+        });
+        fusionTargets.forEach((target) => {
+          setTargetModelVisible(target.id, target.modelVisible);
+          setTargetPathVisible(target.id, target.pathVisible);
+        });
+        renderTargetList();
+
+        /* ---- 真值航迹: 白点 + 灰色尾迹 (评估基准) ---- */
+        Object.keys(rep.truth || {}).forEach((tid) => {
+          const prop = sampleProp(rep.truth[tid]);
+          const truthEntity = ds.truth.entities.add({
+            position: prop,
+            point: { pixelSize: 6, color: Cesium.Color.WHITE.withAlpha(0.95),
+                     outlineColor: Cesium.Color.BLACK, outlineWidth: 1 },
+            path: { width: 1.6,
+                    material: new Cesium.ColorMaterialProperty(Cesium.Color.GRAY.withAlpha(0.8)),
+                    leadTime: dur + 2, trailTime: dur + 2, resolution: 1 },
+          });
+          truthEntities.set(String(tid), truthEntity);
+          truthEntity.show = truthPathsVisible;
+          const target = fusionTargets.get(String(tid));
+          if (target) {
+            target.truthEntity = truthEntity;
+            target.truthPathVisible = true;
+            setTargetTruthPathVisible(target.id, true);
+          }
+        });
+        syncTargetMasterControls();
+        renderTargetList();
+
+        /* ---- 相机: 以场景中心为观察目标，确保首次渲染时中心点在视口中心 ---- */
+        const center = Cesium.Cartesian3.fromDegrees(c[0], c[1], c[2] || 0);
+        viewer.camera.flyToBoundingSphere(
+          new Cesium.BoundingSphere(center, Math.max(maxRange, 1000)),
+          {
+            offset: new Cesium.HeadingPitchRange(
+              0,
+              Cesium.Math.toRadians(-48),
+              Math.max(maxRange * 2.6, 9000)
+            ),
+            duration: 0,
+          }
+        );
+
+        st.textContent = '✅ 场景「' + rep.scene_name + '」· ' + (rep.sensors || []).length +
+          ' 传感器 · ' + Object.keys(rep.fused || {}).length + ' 融合目标 · ' +
+          Object.keys(rep.truth || {}).length + ' 真值航迹';
+      }
+
+      function reload() { loadSituation(); }
+      window.addEventListener('message', (event) => {
+        if (event.origin !== location.origin) return;
+        if (['world-visible', 'scenario-changed', 'generation-complete'].includes(event.data?.type)) {
+          loadSituation();
+        }
+      });
+      loadSituation();
+    </script>
+  </body>
+</html>

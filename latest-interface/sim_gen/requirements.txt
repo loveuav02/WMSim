@@ -1,0 +1,27 @@
+# 场景仿真与数据生成子系统 —— 依赖
+# ============================================================
+# 核心链路只需要 numpy + PyYAML，完全离线也能跑
+# 一键安装：双击 scripts\setup_env.bat   或   pip install -r requirements.txt
+# ============================================================
+
+# ---------- 核心（必装） ----------
+numpy>=1.24
+PyYAML>=6.0
+
+# ---------- 联调（跟泽汉对接口时要） ----------
+# paho-mqtt>=2.0
+
+# ---------- 任务二·光学（接 UE 取真实画面） ----------
+# cosysairsim>=3.0        # Cosys-AirSim 官方 Python 客户端（不要和 airsim 同时装）
+# opencv-python>=4.8      # 存图/视频；不装则退化为 .npy
+
+# ---------- 任务二·光学（推 RTSP 流） ----------
+# 需要额外装外部程序：ffmpeg + mediamtx（见 实施手册 任务二）
+
+# ---------- 账号库（默认 MySQL，缺了会自动退回 SQLite） ----------
+PyMySQL>=1.1            # 连 MySQL 必备；没装则账号只能存本地 sqlite（启动时会提示）
+cryptography>=41        # 配合 MySQL 8 的 caching_sha2_password 认证（装了 pymysql 就一起装）
+# scipy>=1.11             # 三次样条航迹平滑（本库已自带实现，装了更专业）
+# matplotlib>=3.7         # 画精度对比/误差曲线
+# requests>=2.31          # 上传结果图到数据整编系统（messages.upload_file）
+# streamlit>=1.30         # 想把配置界面换成 Streamlit 版再装（默认用零依赖版 gui/app.py）

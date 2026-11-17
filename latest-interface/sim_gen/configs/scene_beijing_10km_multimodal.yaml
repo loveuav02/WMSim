@@ -1,0 +1,170 @@
+# =====================================================================
+# 场景配置：北京城区 10km · 全模态演示
+# 覆盖：主动雷达AA01 + 被动雷达AA02(3站) + 光学AA03 + 声学AA04 + 融合AA00
+# 用法：python examples/demo_mock.py configs/scene_beijing_10km_multimodal.yaml
+# =====================================================================
+scene:
+  projectname: "beijing_10km_multimodal"
+  batch: "0"
+  name: "北京城区"
+  area_km: 10.0
+  center: [116.397, 39.909, 50.0]      # UE OriginGeopoint：经度,纬度,椭球高
+  start_time: "20261014090000000"      # 17位：YYYYMMDDHHMMSSCC
+  duration_s: 60
+  step_ms: 1000                        # 1Hz 主步长
+  coordinate: "WGS84"
+  map_provider: "amap"
+
+  targets:
+    # ---- 目标1：多旋翼无人机，环形巡逻 ----
+    - id: 1
+      name: "多旋翼无人机"
+      model: "DJI_M300"
+      class_cn: "无人机"
+      team: 0
+      rcs_m2: 0.05
+      rcs_sigma: 0.01
+      speed_mps: 25.0
+      max_accel: 4.0
+      emitter:                # 被动雷达关心的机载辐射源
+        rf_ghz: 2.44
+        pw_us: 10.0
+        prf_hz: 1500.0
+        pa_db: 40.0
+        inner_mod: "LFM"
+        inter_mod: "N/A"
+      acoustic:
+        spl_db: 72.0
+        spectrum_peak_hz: 130.0
+      optical:
+        size_m: [1.2, 1.0, 0.45]
+        rgb: [0.28, 0.30, 0.32]
+      threat:
+        value: 0.45
+        grade: "低威胁"
+        function: "侦察"
+      waypoints:              # 半径约2km 的方形巡逻
+        - [116.415, 39.905, 350.0]
+        - [116.415, 39.923, 350.0]
+        - [116.397, 39.923, 350.0]
+        - [116.397, 39.905, 350.0]
+
+    # ---- 目标2：巡飞弹，直线突防 ----
+    - id: 2
+      name: "巡飞弹"
+      model: "BGM109E"
+      class_cn: "巡飞弹"
+      team: 0
+      rcs_m2: 0.35
+      rcs_sigma: 0.08
+      speed_mps: 60.0
+      max_accel: 8.0
+      emitter:
+        rf_ghz: 9.25
+        pw_us: 12.0
+        prf_hz: 2000.0
+        pa_db: 47.0
+        inner_mod: "LFM"
+        inter_mod: "N/A"
+      acoustic:
+        spl_db: 88.0
+        spectrum_peak_hz: 95.0
+      optical:
+        size_m: [3.2, 0.7, 0.8]
+        rgb: [0.45, 0.42, 0.36]
+      threat:
+        value: 0.89
+        grade: "中威胁"
+        function: "进攻"
+      start_offset_s: 5.0
+      waypoints:
+        - [116.372, 39.888, 520.0]
+        - [116.401, 39.909, 500.0]
+        - [116.428, 39.930, 480.0]
+
+  sensors:
+    # ---- 主动雷达：单站，高度误差放大3.5倍 ----
+    - id: "1"
+      kind: active_radar
+      name: "10km探测雷达"
+      position: [116.397, 39.909, 60.0]
+      range_km: 10.0
+      fov_az_deg: 360.0
+      fov_el_deg: 90.0
+      sigma_az_deg: 0.40
+      sigma_el_deg: 0.40
+      sigma_range_m: 15.0
+      alt_sigma_scale: 3.5          # 老师要求：高度方向误差明显更大
+      pd_max: 0.95
+      pd_min: 0.25
+      pfa: 1.0e-4
+      update_hz: 1.0
+
+    # ---- 被动雷达：3 个接收站，交叉定位 ----
+    - id: "2"
+      kind: passive_radar
+      name: "被动侦察站-北"
+      position: [116.397, 39.930, 40.0]
+      range_km: 15.0
+      fov_az_deg: 360.0
+      sigma_az_deg: 1.0
+      pd_max: 0.92
+      pd_min: 0.20
+      pfa: 5.0e-5
+      update_hz: 1.0
+    - id: "3"
+      kind: passive_radar
+      name: "被动侦察站-东南"
+      position: [116.418, 39.892, 45.0]
+      range_km: 15.0
+      fov_az_deg: 360.0
+      sigma_az_deg: 1.0
+      pd_max: 0.92
+      pd_min: 0.20
+      pfa: 5.0e-5
+      update_hz: 1.0
+    - id: "4"
+      kind: passive_radar
+      name: "被动侦察站-西南"
+      position: [116.376, 39.893, 42.0]
+      range_km: 15.0
+      fov_az_deg: 360.0
+      sigma_az_deg: 1.0
+      pd_max: 0.92
+      pd_min: 0.20
+      pfa: 5.0e-5
+      update_hz: 1.0
+
+    # ---- 光学：窄视场 + 云台自动跟踪 ----
+    - id: "7"
+      kind: optical
+      name: "3km光学跟踪仪"
+      position: [116.400, 39.910, 80.0]
+      range_km: 4.0
+      fov_az_deg: 40.0
+      fov_el_deg: 30.0
+      boresight_az_deg: 45.0
+      boresight_el_deg: 5.0
+      auto_track: true               # 云台指向最近目标
+      resolution: [1920, 1080]
+      hfov_deg: 6.0
+      focal_mm: 200.0
+      min_px: 2.0
+      update_hz: 2.0
+      sigma_az_deg: 0.05
+      sigma_el_deg: 0.05
+      stream_url: "rtsp://192.168.1.64:554/Streaming/Channels/101"
+
+    # ---- 声学：声阵列 ----
+    - id: "0"
+      kind: acoustic
+      name: "声学阵列-中心"
+      position: [116.398, 39.910, 55.0]
+      range_km: 3.0
+      fov_az_deg: 360.0
+      sigma_az_deg: 2.0
+      sigma_el_deg: 2.0
+      sigma_range_m: 50.0
+      pd_max: 0.90
+      pd_min: 0.10
+      update_hz: 1.0

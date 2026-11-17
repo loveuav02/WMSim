@@ -1,0 +1,53 @@
+{
+  "_comment": "Cosys-AirSim settings 模板。强烈建议用 simgen.airsim_bridge.build_settings 自动生成（保证 OriginGeopoint 与场景一致），本文件仅供手改参考。",
+  "SeeDocsAt": "https://cosys-lab.github.io/Cosys-AirSim/settings/",
+  "SettingsVersion": 2.0,
+  "SimMode": "Multirotor",
+
+  "OriginGeopoint": {
+    "Latitude": 39.909,
+    "Longitude": 116.397,
+    "Altitude": 50.0
+  },
+
+  "ClockSpeed": 1.0,
+  "ApiServerPort": 41451,
+  "LocalHostIp": "127.0.0.1",
+
+  "Recording": {
+    "RecordOnMove": false,
+    "RecordInterval": 0.05,
+    "Cameras": [
+      { "CameraName": "0", "ImageType": 0, "PixelsAsFloat": false, "Compress": true }
+    ]
+  },
+
+  "CameraDefaults": {
+    "CaptureSettings": [
+      { "ImageType": 0, "Width": 1920, "Height": 1080, "FOV_Degrees": 6.0 },
+      { "ImageType": 1, "Width": 1920, "Height": 1080, "FOV_Degrees": 6.0 },
+      { "ImageType": 3, "Width": 1920, "Height": 1080, "FOV_Degrees": 6.0 },
+      { "ImageType": 5, "Width": 1920, "Height": 1080, "FOV_Degrees": 6.0 }
+    ],
+    "X": 0.5, "Y": 0.0, "Z": -0.2, "Pitch": 0.0, "Roll": 0.0, "Yaw": 0.0
+  },
+
+  "Vehicles": {
+    "UAV1": {
+      "VehicleType": "SimpleFlight",
+      "AutoCreate": true,
+      "X": 0.0, "Y": 0.0, "Z": 0.0,
+      "DefaultVehicleState": "Armed"
+    },
+    "UAV2": {
+      "VehicleType": "SimpleFlight",
+      "AutoCreate": true,
+      "X": 100.0, "Y": 0.0, "Z": 0.0,
+      "DefaultVehicleState": "Armed"
+    }
+  },
+
+  "SubWindows": [
+    { "WindowID": 0, "CameraName": "0", "ImageType": 0, "Visible": true }
+  ]
+}

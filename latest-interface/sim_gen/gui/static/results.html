@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>低空多模态算法结果 · 模块任选</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.6 "Microsoft YaHei",system-ui,sans-serif;background:#f4f6fa;color:#1f2937}
+  body.embed-modality{height:100vh;overflow:auto;background:#f4f6fa}
+  body.embed-modality>header,body.embed-modality nav#sidebar,body.embed-modality #playbar{display:none!important}
+  body.embed-modality .main{display:block;min-height:0;height:100%}
+  body.embed-modality #content{padding:10px}
+  body.embed-modality .pane.show .card{margin:0;padding:12px}
+  header{background:#1e3a5f;color:#fff;padding:10px 18px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap}
+  header #status{font-size:12px;opacity:.8;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header button{font:12.5px inherit;padding:6px 13px;border:none;border-radius:6px;background:#2f5c96;color:#fff;cursor:pointer;white-space:nowrap}
+  header button:hover{background:#3d71b5}
+  .main{display:flex;min-height:calc(100vh - 46px)}
+  nav#sidebar{width:158px;background:#e8edf4;border-right:1px solid #d5dde8;padding:10px 8px;display:flex;flex-direction:column;gap:5px;flex-shrink:0}
+  nav#sidebar button{font:13.5px inherit;padding:9px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#4b5563;cursor:pointer;text-align:left}
+  nav#sidebar button.active{background:#1e3a5f;border-color:#1e3a5f;color:#fff;font-weight:600}
+  nav#sidebar .nav-note{font-size:11px;color:#8a97a8;padding:10px 4px;line-height:1.5}
+  #content{flex:1;padding:14px;min-width:0}
+  .pane{display:none}
+  .pane.show{display:block}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:13px 15px;margin-bottom:13px}
+  .card h2{font-size:14px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #eef2f7;color:#1e3a5f}
+  .cap{font-size:12px;color:#47566b;margin:0 0 6px;font-weight:600}
+  .muted{color:#7b8794;font-size:11.5px}
+  .kpis{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+  .kpi{background:linear-gradient(160deg,#f8fafc,#eef3fa);border:1px solid #dce6f2;border-radius:8px;padding:8px 14px;min-width:104px}
+  .kpi b{display:block;font-size:19px;color:#1e3a5f;line-height:1.25}
+  .kpi span{font-size:11px;color:#7b8794}
+  canvas{width:100%;display:block;background:#fbfdff;border:1px solid #e6edf5;border-radius:6px;cursor:default}
+  .modfig{width:100%;display:block;border:1px solid #e6edf5;border-radius:6px;background:#fff;margin-top:6px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff}
+  th,td{border:1px solid #e6ecf3;padding:5px 8px;text-align:center;white-space:nowrap}
+  th{background:#f1f5fa;color:#1e3a5f;font-weight:600}
+  tr:nth-child(even) td{background:#fafcfe}
+  .ok{color:#059669;font-weight:700}.bad{color:#dc2626;font-weight:700}
+  .th-lo{color:#059669}.th-mid{color:#d97706}.th-hi{color:#dc2626;font-weight:700}
+  #playbar{background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:9px 14px;margin-bottom:13px;display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+  #playbar button{font:13px inherit;padding:6px 16px;border:none;border-radius:6px;background:#1e6fd9;color:#fff;cursor:pointer}
+  #playbar button:hover{background:#2f82f0}
+  #clock{font:600 13px Consolas,monospace;color:#1e3a5f;min-width:150px}
+  #slider{flex:1;min-width:220px;accent-color:#1e6fd9}
+  #playbar label{font-size:12px;color:#4b5563;display:flex;align-items:center;gap:4px}
+  #playbar select{font:12px inherit;border:1px solid #cbd5e1;border-radius:4px;padding:2px 4px}
+  .lay{display:flex;gap:14px;margin:2px 0 8px;font-size:12.5px;color:#4b5563;flex-wrap:wrap}
+  .lay label{display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+  .hint{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:8px;padding:16px 18px;font-size:13px;line-height:1.7}
+  .figwrap{margin-top:10px}
+  .figwrap img{max-width:100%;border:1px solid #e2e8f0;border-radius:7px;background:#fff}
+  .fig-cap{font-size:12px;color:#47566b;margin:12px 0 5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧩 低空多模态算法结果</h1>
+  <span id="status">加载中…</span>
+  <button onclick="loadSituation()">⟳ 刷新数据</button>
+  <button onclick="location.href='/'">← 返回想定编辑</button>
+</header>
+<div class="main">
+  <nav id="sidebar">
+    <button class="mod active" data-mod="fused"   onclick="showMod('fused')">🧠 融合态势</button>
+    <button class="mod" data-mod="active"  onclick="showMod('active')">📡 主动雷达</button>
+    <button class="mod" data-mod="passive" onclick="showMod('passive')">📡 被动雷达</button>
+    <button class="mod" data-mod="optical"  onclick="showMod('optical')">🔭 光学</button>
+    <button class="mod" data-mod="acoustic" onclick="showMod('acoustic')">🎤 声学</button>
+    <button class="mod" data-mod="eval"    onclick="showMod('eval')">📊 效果评估</button>
+    <div class="nav-note">模块任选：各单模态结果 + 多模态融合 + 最终评估。<br>数据来自想定编辑器的「🧠 推演+多模态融合」。</div>
+  </nav>
+  <section id="content">
+
+    <!-- 播放控制（轨迹类模块共用） -->
+    <div id="playbar">
+      <button id="btn_play" onclick="togglePlay()">▶ 播放</button>
+      <span id="clock">t=0.0s · 帧 0/0</span>
+      <input type="range" id="slider" min="0" max="0" value="0" step="1"
+             oninput="seek(+this.value)">
+      <label>速度
+        <select id="speed" onchange="PLAY.speed=+this.value">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <span class="muted" id="range_info"></span>
+    </div>
+
+    <!-- ① 融合态势 -->
+    <div class="pane show" id="pan_fused">
+      <div class="card">
+        <h2>融合态势 · 实时回放（多模态态势级融合结果）</h2>
+        <div class="lay">
+          <label><input type="checkbox" id="lay_gt" checked onchange="drawAll()">真值航迹</label>
+          <label><input type="checkbox" id="lay_smooth" checked onchange="drawAll()">融合平滑航迹</label>
+          <label><input type="checkbox" id="lay_active" onchange="drawAll()">主动观测点</label>
+          <label><input type="checkbox" id="lay_pass" onchange="drawAll()">被动观测点</label>
+          <span class="muted">顶部时间轴拖动 / 播放回放</span>
+        </div>
+        <div class="kpis" id="kpi_fused"></div>
+        <div class="cap">融合态势 2D 俯视图（NED 东/北 · 米，融合坐标系原点=被动站；彩线=融合航迹，灰虚线=真值）</div>
+        <canvas id="c2d" height="520"></canvas>
+      </div>
+      <div class="card">
+        <h2>二维运动总览（全轨迹静态）</h2>
+        <div class="cap">融合平滑航迹 vs 真值 · ●起点 ○终点 · 视野随数据加载一次锁定，不随播放变化</div>
+        <canvas id="c_overview" height="430"></canvas>
+      </div>
+      <div class="card">
+        <h2>融合目标摘要（多源 D-S 身份融合 + 威胁评估）</h2>
+        <div id="sum_body"><div class="hint">暂无数据</div></div>
+      </div>
+    </div>
+
+    <!-- ②~⑤ 单模态 -->
+    <div class="pane" id="pan_active">
+      <div class="card"><h2>主动雷达（AA01）· 单模态结果</h2>
+        <div class="muted" style="margin-bottom:8px">测距+测角定位，已统一到融合坐标系（NED·米，被动站原点）；灰虚线为真值航迹，随时间轴回放。</div>
+        <div class="kpis" id="kpi_active"></div>
+        <canvas id="mc_active" height="420"></canvas>
+        <div class="cap" style="margin-top:12px">主动雷达 · 算法评估结果图（位置误差时序 + 检测率统计）</div>
+        <img class="modfig" id="mfig_active" alt="主动雷达算法评估图">
+      </div>
+    </div>
+    <div class="pane" id="pan_passive">
+      <div class="card"><h2>被动雷达（AA02 多站交叉定位）· 单模态结果</h2>
+        <div class="muted" style="margin-bottom:8px">多站 DOA 交叉定位 + 时序滤波；灰虚线为真值航迹，随时间轴回放。</div>
+        <div class="kpis" id="kpi_passive"></div>
+        <canvas id="mc_passive" height="420"></canvas>
+        <div class="cap" style="margin-top:12px">被动雷达 · 算法评估结果图（定位误差时序 + 东/北分量 RMSE）</div>
+        <img class="modfig" id="mfig_passive" alt="被动雷达算法评估图">
+      </div>
+    </div>
+    <div class="pane" id="pan_optical">
+      <div class="card"><h2>光学（AA03）· 单模态结果</h2>
+        <div class="muted" style="margin-bottom:8px">双光检测跟踪，输出三维位置与置信度；灰虚线为真值航迹，随时间轴回放。</div>
+        <div class="kpis" id="kpi_optical"></div>
+        <canvas id="mc_optical" height="420"></canvas>
+        <div class="cap" style="margin-top:12px">光学 · 算法评估结果图（位置误差时序 + 检测/分类置信度曲线）</div>
+        <img class="modfig" id="mfig_optical" alt="光学算法评估图">
+      </div>
+    </div>
+    <div class="pane" id="pan_acoustic">
+      <div class="card"><h2>声学（AA04 DOA 时序滤波）· 单模态结果</h2>
+        <div class="muted" style="margin-bottom:8px">无位置量测，输出方位/俯仰 DOA 滤波序列（实线=方位角，虚线=俯仰角），随时间轴回放。</div>
+        <div class="kpis" id="kpi_acoustic"></div>
+        <canvas id="mc_acoustic" height="420"></canvas>
+        <div class="cap" style="margin-top:12px">声学 · 算法评估结果图（DOA 方位/俯仰残差时序 + RMS）</div>
+        <img class="modfig" id="mfig_acoustic" alt="声学算法评估图">
+      </div>
+    </div>
+
+    <!-- ⑥ 效果评估 -->
+    <div class="pane" id="pan_eval">
+      <div class="card">
+        <h2>最终算法效果评估（对真值航迹的离线统计）</h2>
+        <div class="muted" style="margin-bottom:8px">
+          检测率 = 有效观测帧 / 真值帧；识别率 = 融合类别判决与真值类别一致的目标占比；
+          RMSE = 对真值最近邻配对（|Δt|≤0.6s）的三维位置均方根误差（米）。
+          声学无位置量测不参与位置 RMSE，以 DOA 残差表征；
+          融合 RMSE 为全时序统计（含仅有被动观测的补盲帧），单源 RMSE 只统计该源有观测的帧。</div>
+        <div class="kpis" id="kpi_eval"></div>
+        <div id="eval_table"><div class="hint">暂无数据</div></div>
+      </div>
+      <div class="card">
+        <h2>态势融合静态分析图</h2>
+        <div id="figs" class="figwrap"><span class="muted">暂无</span></div>
+      </div>
+    </div>
+
+  </section>
+</div>
+
+<script>
+/* ================= 全局状态 ================= */
+const SIT = {data:null, times:[], frame:0};
+const PLAY = {playing:false, timer:null, speed:1};
+const TCOL = ['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#7f7f7f','#bcbd22','#17becf'];
+const tcol = tid => TCOL[(Math.abs(parseInt(tid)||1)-1) % TCOL.length];
+const $ = id => document.getElementById(id);
+const embedModality = new URLSearchParams(location.search).get('embed');
+const embeddedModalities = new Set(['active','passive','optical','acoustic']);
+if(embeddedModalities.has(embedModality)) document.body.classList.add('embed-modality');
+let curMod = 'fused';
+
+function threatCls(v){ return v==null?'':(v>=0.66?'th-hi':(v>=0.33?'th-mid':'th-lo')); }
+function kpiHtml(v, label){ return `<div class="kpi"><b>${v??'—'}</b><span>${label}</span></div>`; }
+
+/* ================= 模块切换 ================= */
+function showMod(name){
+  curMod = name;
+  document.querySelectorAll('nav#sidebar .mod').forEach(b=>
+    b.classList.toggle('active', b.dataset.mod===name));
+  ['fused','active','passive','optical','acoustic','eval'].forEach(n=>
+    $('pan_'+n).classList.toggle('show', n===name));
+  $('playbar').style.display = (name==='eval') ? 'none' : '';
+  drawAll();
+}
+
+/* ================= 画布工具 ================= */
+function fitCtx(cv){
+  const dpr = window.devicePixelRatio||1;
+  /* 逻辑高度只在首次读取时锁定到 dataset:
+     cv.height 赋值会同步改写 HTML attribute, 高分屏(dpr>1)下若每次读
+     attribute 会被上次写入值污染, 导致画布显示高度逐次翻倍(在网页里越变越大) */
+  if(!cv.dataset.h) cv.dataset.h = cv.getAttribute('height')||300;
+  const w = cv.clientWidth||640, h = +cv.dataset.h;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return [ctx,w,h];
+}
+function poly(ctx, pts, color, width, dash){
+  if(!pts || pts.length<2) return;
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=width||1.5;
+  if(dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.stroke(); ctx.restore();
+}
+function grid2D(ctx,W,H){
+  ctx.save(); ctx.strokeStyle='#edf2f9'; ctx.lineWidth=1;
+  for(let i=1;i<10;i++){
+    ctx.beginPath(); ctx.moveTo(W*i/10,0); ctx.lineTo(W*i/10,H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,H*i/10); ctx.lineTo(W,H*i/10); ctx.stroke();
+  }
+  ctx.restore();
+}
+function noData(ctx){ ctx.font='13px sans-serif'; ctx.fillStyle='#94a3b8'; ctx.fillText('无观测数据',14,24); }
+
+/* ============ 画布视图自适应: 数据加载时一次锁定全轨迹包围盒 ============
+ * 之后播放/图层开关均复用锁定视野, 画面不再随之放大缩小; resize 仅重算像素。 */
+const VIEWS = {};                                   /* key -> {cx, cy, span} */
+function lockView(key, pointSets, pad){
+  const pts = [];
+  (pointSets||[]).forEach(o=>{ if(!o) return; for(const g in o) o[g].forEach(p=>pts.push([p[2],p[1]])); });
+  if(!pts.length){ delete VIEWS[key]; return null; }
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+  const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const v = { cx:(x0+x1)/2, cy:(y0+y1)/2,
+              span:Math.max(x1-x0, y1-y0, 150)*(pad||1.22) };
+  VIEWS[key]=v; return v;
+}
+/* 锁定视图 -> 世界坐标到屏幕的映射(按画布宽高自适应) */
+function mapXY(key, W, H){
+  const v = VIEWS[key];
+  if(!v) return null;
+  const sc = Math.min(W,H)*0.44/(v.span/2);
+  return { X:x=>W/2+(x-v.cx)*sc, Y:y=>H/2-(y-v.cy)*sc, span:v.span };
+}
+
+/* ================= 时间轴 ================= */
+function allTimes(T){
+  const s = new Set();
+  ['fused','smooth','gt','active','passive','optical','acoustic'].forEach(k=>{
+    for(const g in (T[k]||{})) T[k][g].forEach(p=>s.add(Math.round(p[0]*10)/10));
+  });
+  return [...s].sort((a,b)=>a-b);
+}
+function seek(i){
+  if(!SIT.times.length) return;
+  SIT.frame = Math.max(0, Math.min(i, SIT.times.length-1));
+  if(+$('slider').value !== SIT.frame) $('slider').value = SIT.frame;
+  const t0 = SIT.times[0], t = SIT.times[SIT.frame];
+  $('clock').textContent = `t=${(t-t0).toFixed(1)}s · 帧 ${SIT.frame+1}/${SIT.times.length}`;
+  drawAll();
+}
+function togglePlay(){
+  if(PLAY.playing){ clearInterval(PLAY.timer); PLAY.playing=false; $('btn_play').textContent='▶ 播放'; return; }
+  if(SIT.times.length<2) return;
+  PLAY.playing = true; $('btn_play').textContent='⏸ 暂停';
+  PLAY.timer = setInterval(()=>{
+    const nxt = (SIT.frame+1) % SIT.times.length;
+    seek(nxt);
+    if(nxt===0 && !PLAY.loop){ }           /* 循环播放 */
+  }, 420/PLAY.speed);
+}
+
+/* ================= 融合态势: 2D 俯视回放（视野锁定, 不随播放/图层变化） ================= */
+function drawFused2D(){
+  const cv = $('c2d'); if(!cv || !SIT.data) return;
+  const [ctx,W,H] = fitCtx(cv);
+  ctx.clearRect(0,0,W,H);
+  const T = SIT.data.eval.tracks, now = SIT.times[SIT.frame];
+  const upto = p => (now==null || p[0] <= now+0.05);
+  const m = mapXY('fused', W, H);
+  if(!m){ noData(ctx); return; }
+  const {X, Y, span} = m;
+  grid2D(ctx,W,H);
+  if($('lay_gt').checked && T.gt) for(const g in T.gt)
+    poly(ctx, T.gt[g].filter(upto).map(p=>[X(p[2]),Y(p[1])]), '#9aa8bb', 1.2, [5,4]);
+  if($('lay_smooth').checked && T.smooth) for(const g in T.smooth)
+    poly(ctx, T.smooth[g].filter(upto).map(p=>[X(p[2]),Y(p[1])]), tcol(g), 2.2);
+  if($('lay_active').checked && T.active){
+    ctx.fillStyle='rgba(37,99,235,.3)';
+    for(const g in T.active) T.active[g].filter(upto).forEach(p=>{
+      ctx.beginPath(); ctx.arc(X(p[2]),Y(p[1]),2.4,0,7); ctx.fill(); });
+  }
+  if($('lay_pass').checked && T.passive){
+    ctx.fillStyle='rgba(30,144,255,.28)';
+    for(const g in T.passive) T.passive[g].filter(upto).forEach(p=>{
+      ctx.beginPath(); ctx.arc(X(p[2]),Y(p[1]),2.4,0,7); ctx.fill(); });
+  }
+  for(const g in (T.fused||{})){
+    const rows = T.fused[g].filter(upto);
+    const row = rows[rows.length-1];
+    if(!row) continue;
+    const x=X(row[2]), y=Y(row[1]);
+    ctx.fillStyle=tcol(g);
+    ctx.beginPath(); ctx.arc(x,y,5.5,0,7); ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.4; ctx.stroke();
+    ctx.font='11px sans-serif'; ctx.fillStyle='#1e3a5f';
+    ctx.fillText(`#${g} ${row[6]} · 置信${(+row[4]).toFixed(3)} · 威胁${(+row[5]).toFixed(2)} · 高${Math.round(-row[3])}m`, x+9, y-8);
+  }
+  ctx.font='10px sans-serif'; ctx.fillStyle='#6b7a90';
+  ctx.fillText(`视野 ${Math.round(span)} m · NED 东/北(米) · 被动站为原点`, 10, H-10);
+}
+
+/* ================= 融合态势: 二维运动总览（全轨迹静态, 视野锁定） ================= */
+function drawOverview2D(){
+  const cv = $('c_overview'); if(!cv || !SIT.data) return;
+  const [ctx,W,H] = fitCtx(cv);
+  ctx.clearRect(0,0,W,H);
+  const T = SIT.data.eval.tracks;
+  const m = mapXY('fused', W, H);                   /* 与实时回放共用锁定视野 */
+  if(!m){ noData(ctx); return; }
+  const {X, Y, span} = m;
+  grid2D(ctx,W,H);
+  /* 被动站原点 */
+  ctx.fillStyle='#1e3a5f';
+  ctx.beginPath(); ctx.moveTo(X(0),Y(0)-7); ctx.lineTo(X(0)+6,Y(0)+5); ctx.lineTo(X(0)-6,Y(0)+5);
+  ctx.closePath(); ctx.fill();
+  ctx.font='10px sans-serif'; ctx.fillStyle='#6b7a90';
+  ctx.fillText('被动站(原点)', X(0)+9, Y(0)+13);
+  /* 真值航迹 */
+  for(const g in (T.gt||{}))
+    poly(ctx, T.gt[g].map(p=>[X(p[2]),Y(p[1])]), '#9aa8bb', 1.2, [5,4]);
+  /* 融合平滑航迹 + 起终点 */
+  for(const g in (T.smooth||{})){
+    const rows = T.smooth[g];
+    if(rows.length<1) continue;
+    poly(ctx, rows.map(p=>[X(p[2]),Y(p[1])]), tcol(g), 2.0);
+    const p0=rows[0], p1=rows[rows.length-1];
+    ctx.fillStyle=tcol(g);
+    ctx.beginPath(); ctx.arc(X(p0[2]),Y(p0[1]),4.5,0,7); ctx.fill();       /* ● 起点 */
+    ctx.beginPath(); ctx.arc(X(p1[2]),Y(p1[1]),4.5,0,7);
+    ctx.fillStyle='#fff'; ctx.fill();
+    ctx.strokeStyle=tcol(g); ctx.lineWidth=2; ctx.stroke();                /* ○ 终点 */
+    ctx.font='11px sans-serif'; ctx.fillStyle='#1e3a5f';
+    const meta = (SIT.data.eval.targets||{})[g]||{};
+    ctx.fillText(`#${g} ${meta.class_fused||''}`, X(p1[2])+9, Y(p1[1])-7);
+  }
+  ctx.font='10px sans-serif'; ctx.fillStyle='#6b7a90';
+  ctx.fillText(`视野 ${Math.round(span)} m · 彩线=融合平滑航迹 灰虚线=真值 · NED 东/北(米)`, 10, H-10);
+}
+
+/* ================= 单模态: 2D 轨迹回放（视野锁定, 不随播放变化） ================= */
+function drawTrack2D(cv, obs, gt, vkey){
+  const [ctx,W,H] = fitCtx(cv);
+  ctx.clearRect(0,0,W,H);
+  const now = SIT.times[SIT.frame];
+  const upto = p => (now==null || p[0] <= now+0.05);
+  const m = mapXY(vkey, W, H);
+  if(!m){ noData(ctx); return; }
+  const {X, Y, span} = m;
+  grid2D(ctx,W,H);
+  for(const g in gt) poly(ctx, gt[g].filter(upto).map(p=>[X(p[2]),Y(p[1])]), '#9aa8bb', 1.2, [5,4]);
+  for(const g in obs){
+    const seg = obs[g].filter(upto);
+    poly(ctx, seg.map(p=>[X(p[2]),Y(p[1])]), tcol(g), 1.8);
+    ctx.fillStyle='rgba(30,58,95,.14)';
+    seg.forEach(p=>{ ctx.beginPath(); ctx.arc(X(p[2]),Y(p[1]),2.2,0,7); ctx.fill(); });
+    const last=seg[seg.length-1];
+    if(last){
+      ctx.fillStyle=tcol(g);
+      ctx.beginPath(); ctx.arc(X(last[2]),Y(last[1]),4.6,0,7); ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1.3; ctx.stroke();
+      ctx.font='11px sans-serif'; ctx.fillStyle='#1e3a5f';
+      ctx.fillText('#'+g, X(last[2])+8, Y(last[1])-6);
+    }
+  }
+  ctx.font='10px sans-serif'; ctx.fillStyle='#6b7a90';
+  ctx.fillText(`视野 ${Math.round(span)} m · NED 东/北(米) · 随时间轴回放`, 10, H-10);
+}
+
+/* ================= 声学: DOA 时序回放 ================= */
+function drawAcoustic(cv, obs){
+  const [ctx,W,H] = fitCtx(cv);
+  ctx.clearRect(0,0,W,H);
+  const now = SIT.times[SIT.frame];
+  const upto = p => (now==null || p[0] <= now+0.05);
+  let t0=Infinity, t1=-Infinity, rows=0;
+  for(const g in obs) obs[g].forEach(p=>{t0=Math.min(t0,p[0]); t1=Math.max(t1,p[0]); rows++;});
+  if(!rows){ noData(ctx); return; }
+  const X=t=>34+(t-t0)/Math.max(t1-t0,1e-6)*(W-54);
+  const Y=deg=>H-26-deg/360*(H-48);
+  ctx.strokeStyle='#e2e8f0';
+  ctx.beginPath(); ctx.moveTo(30,H-26); ctx.lineTo(W-18,H-26); ctx.stroke();
+  ctx.font='10px sans-serif'; ctx.fillStyle='#6b7a90';
+  for(let i=0;i<=4;i++) ctx.fillText(((t1-t0)*i/4).toFixed(0)+'s', 30+(W-54)*i/4-8, H-10);
+  ctx.fillText('0°',6,H-26); ctx.fillText('360°',2,22);
+  let li=0;
+  for(const g in obs){
+    const seg = obs[g].filter(upto);
+    poly(ctx, seg.map(p=>[X(p[0]),Y(p[1])]), tcol(g), 1.8);          /* 方位角 */
+    poly(ctx, seg.map(p=>[X(p[0]),Y(p[2])]), tcol(g), 1, [4,3]);     /* 俯仰角 */
+    const last = seg[seg.length-1];
+    if(last){
+      ctx.fillStyle=tcol(g);
+      ctx.beginPath(); ctx.arc(X(last[0]),Y(last[1]),4,0,7); ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke();
+    }
+    ctx.fillStyle=tcol(g); ctx.font='11px sans-serif';
+    ctx.fillText(`#${g} 方位${(+last?.[1]).toFixed(0)}° 俯仰${(+last?.[2]).toFixed(1)}°`, 42, 16+li*15);
+    li++;
+  }
+  ctx.font='10px sans-serif'; ctx.fillStyle='#6b7a90';
+  ctx.fillText('实线=方位角 虚线=俯仰角 · 随时间轴回放', 10, H-10);
+}
+
+/* ================= 按当前模块统一重绘 ================= */
+function drawAll(){
+  if(!SIT.data) return;
+  if(curMod==='fused'){ drawFused2D(); drawOverview2D(); }
+  else if(curMod==='acoustic'){ drawAcoustic($('mc_acoustic'), SIT.data.eval.tracks.acoustic||{}); }
+  else if(curMod==='active'){ drawTrack2D($('mc_active'), SIT.data.eval.tracks.active||{}, SIT.data.eval.tracks.gt||{}, 'active'); }
+  else if(curMod==='passive'){ drawTrack2D($('mc_passive'), SIT.data.eval.tracks.passive||{}, SIT.data.eval.tracks.gt||{}, 'passive'); }
+  else if(curMod==='optical'){ drawTrack2D($('mc_optical'), SIT.data.eval.tracks.optical||{}, SIT.data.eval.tracks.gt||{}, 'optical'); }
+}
+
+/* ================= 单模态 KPI ================= */
+function renderModalityKpis(ev){
+  const T = ev.tracks||{};
+  const defs = {
+    active:null, passive:null, optical:null, acoustic:null
+  };
+  for(const id in defs){
+    let n=0, nT=0, rms=[], det=[];
+    for(const k in (ev.targets||{})){
+      const t=ev.targets[k];
+      const dn=(t.detect&&t.detect[id])||0;
+      n+=dn; if(dn>0) nT++;
+      if(t.rmse && t.rmse[id]!=null) rms.push(t.rmse[id]);
+      if(t.detect_rate && t.detect_rate[id]!=null) det.push(t.detect_rate[id]);
+    }
+    const meanR = rms.length?Math.round(rms.reduce((a,b)=>a+b,0)/rms.length):null;
+    const meanD = det.length?(det.reduce((a,b)=>a+b,0)/det.length*100).toFixed(0)+'%':'—';
+    const kpi = (id==='acoustic')
+      ? kpiHtml(n,'观测帧数')+kpiHtml(nT,'观测目标数')
+        + kpiHtml(((ev.overall||{}).doa_az_residual_rms_deg??'-')+'°','DOA方位残差RMS')
+        + kpiHtml(((ev.overall||{}).doa_el_residual_rms_deg??'-')+'°','DOA俯仰残差RMS')
+      : kpiHtml(n,'观测点数')+kpiHtml(nT,'观测目标数')+kpiHtml(meanD,'平均检测率')
+        + kpiHtml(meanR==null?'—':meanR,'平均RMSE m');
+    $('kpi_'+id).innerHTML = kpi;
+  }
+}
+
+/* ================= 融合摘要（KPI + 目标表） ================= */
+function renderSummary(rep){
+  const s = rep.summary||{};
+  const figCap = {
+    'situation_overview.png': '图1 全局态势总览（融合轨迹 / 光学观测 / 雷达态势 / 融合速度）',
+    'confidence_curves.png': '图2 三模态置信与多源 D-S 融合置信时间曲线',
+    'threat_identity.png': '图3 身份 BPA 堆叠 + 威胁分 + 声学 DOA 跨模态一致性残差'
+  };
+  const ev = rep.eval||{};
+  const o = ev.overall||{};
+  const nf = Object.keys((ev.tracks||{}).fused||{}).length;
+  $('kpi_fused').innerHTML =
+      kpiHtml(nf,'融合目标数')
+    + kpiHtml(o.identity_accuracy==null?'—':((o.identity_accuracy*100).toFixed(0)+'%'),'识别准确率')
+    + kpiHtml(o.mean_fused_rmse==null?'—':o.mean_fused_rmse,'平均融合RMSE m')
+    + kpiHtml(o.frames??'-','对齐帧数')
+    + kpiHtml(o.radar_optical_pairs??'-','雷达-光学配对')
+    + kpiHtml(o.three_source_identity??'-','三源身份融合');
+
+  if(s.ok){
+    const m = s.metrics||{};
+    const rows = (s.targets||[]).map(t=>`
+      <tr>
+        <td><b>${t.gid}</b></td>
+        <td>${t.class_best}</td>
+        <td>${t.records}</td>
+        <td class="muted" style="font-size:11px">${t.sources}</td>
+        <td><b>${(+t.fused_conf).toFixed(3)}</b></td>
+        <td>${(+t.radar_conf).toFixed(2)}</td>
+        <td>${(+t.optical_conf).toFixed(2)}</td>
+        <td>${(+t.acoustic_conf).toFixed(2)}</td>
+        <td class="${threatCls(t.threat)}">${(+t.threat).toFixed(3)}</td>
+        <td class="muted">${t.doa_az_rms===null?'—':t.doa_az_rms+'°'}</td>
+        <td class="muted" style="font-size:11px">${t.last_pos?('N'+t.last_pos[0]+' E'+t.last_pos[1]+' U'+(-t.last_pos[2])):'—'}</td>
+      </tr>`).join('');
+    $('sum_body').innerHTML = `
+      <div class="kpis" style="margin-top:2px">
+        ${kpiHtml(m.frames??'-','对齐帧数')}
+        ${kpiHtml(m.global_targets??'-','全局目标')}
+        ${kpiHtml(m.records??'-','态势记录')}
+        ${kpiHtml(m.radar_optical_pairs??'-','雷达-光学配对')}
+        ${kpiHtml(m.acoustic_attached??'-','声学挂接')}
+        ${kpiHtml(m.three_source_identity??'-','三源身份融合')}
+        ${kpiHtml((m.doa_az_residual_rms_deg??'-')+'°','DOA方位残差RMS')}
+      </div>
+      <table>
+        <tr><th>目标ID</th><th>类别判决</th><th>记录数</th><th>证据源</th>
+            <th>融合置信</th><th>雷达</th><th>光学</th><th>声学</th>
+            <th>威胁分</th><th>DOA残差</th><th>末位置(融合系NED)</th></tr>
+        ${rows}
+      </table>
+      <div class="muted" style="font-size:11px;margin-top:8px">注: 三模态观测同一批目标, 跨模态按马氏门控自动配对;
+      门控不过的光学目标独立成态势目标 ID≥1000 —— 宁可漏关联不可错关联。</div>`;
+  }else{
+    $('sum_body').innerHTML = `<div class="hint">${s.msg||''}</div>`;
+  }
+  $('figs').innerHTML = ((s.figs)||[]).map(n=>`
+    <div class="fig-cap">${figCap[n]||''}</div>
+    <img src="/api/situation/fig/${n}?t=${Date.now()}" alt="${n}">`).join('') || '<span class="muted">暂无</span>';
+}
+
+/* ================= 最终效果评估 ================= */
+function renderEvalPanel(ev){
+  const o=ev.overall||{}, tg=ev.targets||{};
+  const pct=v=>(v==null?'—':((v*100).toFixed(0)+'%'));
+  const acc=o.identity_accuracy==null?'—':((o.identity_accuracy*100).toFixed(0)+'%');
+  $('kpi_eval').innerHTML =
+      kpiHtml(acc,'识别准确率')
+    + kpiHtml(o.mean_fused_rmse==null?'—':o.mean_fused_rmse,'平均融合RMSE m')
+    + kpiHtml(o.radar_optical_pairs??'-','雷达-光学配对')
+    + kpiHtml(o.three_source_identity??'-','三源身份融合')
+    + kpiHtml((o.doa_az_residual_rms_deg??'-')+'°','DOA方位残差RMS')
+    + kpiHtml((o.doa_el_residual_rms_deg??'-')+'°','DOA俯仰残差RMS');
+  const rows=Object.keys(tg).map(k=>{
+    const t=tg[k];
+    const dr=m=>pct(t.detect_rate&&t.detect_rate[m]);
+    const rm=m=>((t.rmse&&t.rmse[m])==null?'—':t.rmse[m]);
+    let idok;
+    if(t.coverage_out) idok='<span class="muted">— 覆盖外</span>';
+    else idok=(t.identity_correct==null?'—':(t.identity_correct?'<span class="ok">✓</span>':'<span class="bad">✗</span>'));
+    const dim=t.coverage_out?' style="opacity:.55"':'';
+    return `<tr${dim}>
+      <td><b>${k}</b></td><td>${t.class_true}</td><td>${t.class_fused}</td><td>${idok}</td>
+      <td>${dr('active')}</td><td>${dr('passive')}</td><td>${dr('optical')}</td><td>${dr('acoustic')}</td>
+      <td>${rm('active')}</td><td>${rm('passive')}</td><td>${rm('optical')}</td><td><b>${rm('fused')}</b></td>
+      <td>${t.mean_conf??'—'}</td><td class="${threatCls(t.threat_mean)}">${t.threat_mean??'—'}</td>
+    </tr>`; }).join('');
+  $('eval_table').innerHTML = `
+    <table>
+      <tr><th>目标</th><th>真值类别</th><th>融合判决</th><th>识别</th>
+          <th>检测·主</th><th>检测·被</th><th>检测·光</th><th>检测·声</th>
+          <th>RMSE·主</th><th>RMSE·被</th><th>RMSE·光</th><th>RMSE·融合</th>
+          <th>平均置信</th><th>平均威胁</th></tr>
+      ${rows}
+    </table>`;
+}
+
+/* ================= 数据加载 ================= */
+async function loadSituation(){
+  const st = $('status');
+  st.textContent = '加载中…';
+  let rep;
+  try{
+    const r = await fetch('/api/situation/modalities');
+    rep = await r.json();
+  }catch(e){
+    st.textContent = '❌ 请求失败：' + e + '（需先在想定编辑器运行「🧠 推演+多模态融合」）';
+    return;
+  }
+  if(!rep.ok){
+    st.textContent = '❌ ' + rep.msg;
+    ['fused','active','passive','optical','acoustic','eval'].forEach(n=>{
+      const el = $('kpi_'+n); if(el) el.innerHTML='';
+    });
+    $('sum_body').innerHTML = `<div class="hint">${rep.msg}</div>`;
+    $('eval_table').innerHTML = `<div class="hint">${rep.msg}</div>`;
+    return;
+  }
+  SIT.data = rep;
+  const ev = rep.eval||{}, T = ev.tracks||{};
+  SIT.times = allTimes(T);
+  /* 视野自适应: 数据加载时一次锁定全轨迹包围盒, 播放/图层开关不再改变画面大小 */
+  lockView('fused',   [T.smooth||T.fused, T.gt, T.active, T.passive]);
+  lockView('active',  [T.active, T.gt]);
+  lockView('passive', [T.passive, T.gt]);
+  lockView('optical', [T.optical, T.gt]);
+  const sl = $('slider');
+  sl.max = Math.max(0, SIT.times.length-1);
+  if(SIT.frame >= SIT.times.length) SIT.frame = 0;
+  if(SIT.times.length > 1)
+    $('range_info').textContent = `时长 ${(SIT.times[SIT.times.length-1]-SIT.times[0]).toFixed(1)}s`;
+  renderModalityKpis(ev);
+  renderSummary(rep);
+  renderEvalPanel(ev);
+  renderModalityFigs(rep);
+  const source = ((ev.overall||{}).optical_source === 'airsim')
+    ? 'UE/AirSim RGB+红外' : '真值模拟';
+  st.textContent = `✅ ${source} · ${SIT.times.length} 帧回放 · ${Object.keys(T.fused||{}).length} 个融合目标 · 评估就绪`;
+  seek(SIT.frame);
+}
+
+/* 各单模态算法评估图: summary.modality_figs 由后端列出实际存在的文件 */
+function renderModalityFigs(rep){
+  const have = new Set(((rep.summary||{}).modality_figs)||[]);
+  ['active','passive','optical','acoustic'].forEach(m=>{
+    const img = $('mfig_'+m);
+    if(!img) return;
+    if(have.has('eval_'+m+'.png')){
+      img.style.display = '';
+      img.src = `/api/situation/fig/eval_${m}.png?t=${Date.now()}`;
+    }else{
+      img.style.display = 'none';
+      img.removeAttribute('src');
+    }
+  });
+}
+
+window.addEventListener('resize', drawAll);
+if(embeddedModalities.has(embedModality)) showMod(embedModality);
+loadSituation();
+</script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+# 由 gui/app.py 生成 —— 想定（scenario）：编辑与运行分离
+# 库表：gui/sensor_library.py（性能固定，版本 2026-10-25 公开资料版 v1）
+# 用法：python examples/demo_mock.py configs/demo_scene.yaml
+{
+  "scene": {
+    "projectname": "demo_scene",
+    "name": "demo_scene",
+    "description": "北京地区低空防护，多传感器对无人机/巡飞弹探测",
+    "batch": "0",
+    "coordinate_base": "WGS84",
+    "data_source": "sim",
+    "area_km": 10,
+    "center": [
+      116.397,
+      39.909,
+      50
+    ],
+    "start_time": "20261014090000000",
+    "duration_s": 60,
+    "step_ms": 1000,
+    "coordinate": "WGS84",
+    "map_provider": "amap",
+    "command_center": {
+      "position": [
+        116.3905,
+        39.8975
+      ],
+      "comms": "专网（理想化）",
+      "bandwidth_mbps": 100,
+      "note": "仿真理想化元素，后续接时间同步"
+    },
+    "sensor_library_version": "2026-10-25 公开资料版 v1",
+    "fusion_algorithm": "加权最小二乘融合",
+    "targets": [
+      {
+        "id": 1,
+        "name": "无人机",
+        "model": "DJI_M300",
+        "class_cn": "无人机",
+        "team": 0,
+        "rcs_m2": 0.05,
+        "rcs_sigma": 0.01,
+        "speed_mps": 25,
+        "max_accel": 4,
+        "start_offset_s": 0,
+        "emitter": {
+          "rf_ghz": 2.44,
+          "pw_us": 10,
+          "prf_hz": 1500,
+          "pa_db": 40,
+          "inner_mod": "LFM",
+          "inter_mod": "N/A"
+        },
+        "acoustic": {
+          "spl_db": 72,
+          "spectrum_peak_hz": 130,
+          "directivity": 0.7
+        },
+        "optical": {
+          "size_m": [
+            1.2,
+            1,
+            0.45
+          ],
+          "rgb": [
+            0.28,
+            0.3,
+            0.32
+          ]
+        },
+        "threat": {
+          "value": 0.45,
+          "grade": "低威胁",
+          "function": "侦察"
+        },
+        "waypoints": [
+          [
+            116.377,
+            39.897,
+            300
+          ],
+          [
+            116.389,
+            39.895,
+            300
+          ],
+          [
+            116.405,
+            39.897,
+            300
+          ],
+          [
+            116.417,
+            39.905,
+            300
+          ]
+        ]
+      },
+      {
+        "id": 2,
+        "name": "巡飞弹",
+        "model": "BGM109E",
+        "class_cn": "巡飞弹",
+        "team": 0,
+        "rcs_m2": 0.35,
+        "rcs_sigma": 0.08,
+        "speed_mps": 60,
+        "max_accel": 8,
+        "start_offset_s": 0,
+        "emitter": {
+          "rf_ghz": 9.25,
+          "pw_us": 12,
+          "prf_hz": 2000,
+          "pa_db": 47,
+          "inner_mod": "LFM",
+          "inter_mod": "N/A"
+        },
+        "acoustic": {
+          "spl_db": 88,
+          "spectrum_peak_hz": 95,
+          "directivity": 0.7
+        },
+        "optical": {
+          "size_m": [
+            3.2,
+            0.7,
+            0.8
+          ],
+          "rgb": [
+            0.45,
+            0.42,
+            0.36
+          ]
+        },
+        "threat": {
+          "value": 0.89,
+          "grade": "高威胁",
+          "function": "进攻"
+        },
+        "waypoints": [
+          [
+            116.377,
+            39.897,
+            300
+          ],
+          [
+            116.389,
+            39.895,
+            300
+          ],
+          [
+            116.405,
+            39.897,
+            300
+          ],
+          [
+            116.417,
+            39.905,
+            300
+          ]
+        ]
+      },
+      {
+        "id": 3,
+        "name": "无人机",
+        "model": "DJI_M300",
+        "class_cn": "无人机",
+        "team": 0,
+        "rcs_m2": 0.05,
+        "rcs_sigma": 0.01,
+        "speed_mps": 25,
+        "max_accel": 4,
+        "start_offset_s": 0,
+        "emitter": {
+          "rf_ghz": 2.44,
+          "pw_us": 10,
+          "prf_hz": 1500,
+          "pa_db": 40,
+          "inner_mod": "LFM",
+          "inter_mod": "N/A"
+        },
+        "acoustic": {
+          "spl_db": 72,
+          "spectrum_peak_hz": 130,
+          "directivity": 0.7
+        },
+        "optical": {
+          "size_m": [
+            1.2,
+            1,
+            0.45
+          ],
+          "rgb": [
+            0.28,
+            0.3,
+            0.32
+          ]
+        },
+        "threat": {
+          "value": 0.4,
+          "grade": "低威胁",
+          "function": "侦察"
+        },
+        "waypoints": [
+          [
+            116.377,
+            39.91497,
+            300
+          ],
+          [
+            116.39356,
+            39.9097,
+            300
+          ],
+          [
+            116.40042,
+            39.897,
+            300
+          ],
+          [
+            116.39356,
+            39.8843,
+            300
+          ],
+          [
+            116.377,
+            39.87903,
+            300
+          ],
+          [
+            116.36044,
+            39.8843,
+            300
+          ],
+          [
+            116.35358,
+            39.897,
+            300
+          ],
+          [
+            116.36044,
+            39.9097,
+            300
+          ],
+          [
+            116.377,
+            39.91497,
+            300
+          ]
+        ]
+      }
+    ],
+    "sensors": [
+      {
+        "range_km": 10,
+        "fov_az_deg": 360,
+        "fov_el_deg": 45,
+        "sigma_az_deg": 0.4,
+        "sigma_el_deg": 0.4,
+        "sigma_range_m": 5,
+        "alt_sigma_scale": 3,
+        "pd_max": 0.95,
+        "pd_min": 0.2,
+        "pfa": 0.0001,
+        "update_hz": 1,
+        "id": "1",
+        "kind": "active_radar",
+        "name": "近程补盲雷达（X 波段）-1",
+        "position": [
+          116.397,
+          39.909,
+          50
+        ],
+        "boresight_az_deg": 0,
+        "boresight_el_deg": 0,
+        "sensor_model": "radar_near",
+        "algorithm": "CFAR 恒虚警检测",
+        "mount": "ground"
+      },
+      {
+        "range_km": 15,
+        "fov_az_deg": 360,
+        "fov_el_deg": 90,
+        "sigma_az_deg": 1,
+        "sigma_el_deg": 1,
+        "sigma_range_m": 0,
+        "pd_max": 0.95,
+        "pd_min": 0.2,
+        "pfa": 0.0001,
+        "update_hz": 1,
+        "id": "2",
+        "kind": "passive_radar",
+        "name": "被动测向站-北",
+        "position": [
+          116.397,
+          39.936,
+          50
+        ],
+        "boresight_az_deg": 0,
+        "boresight_el_deg": 0,
+        "sensor_model": "esm_station",
+        "algorithm": "测向交叉定位"
+      },
+      {
+        "range_km": 15,
+        "fov_az_deg": 360,
+        "fov_el_deg": 90,
+        "sigma_az_deg": 1,
+        "sigma_el_deg": 1,
+        "sigma_range_m": 0,
+        "pd_max": 0.95,
+        "pd_min": 0.2,
+        "pfa": 0.0001,
+        "update_hz": 1,
+        "id": "3",
+        "kind": "passive_radar",
+        "name": "被动测向站-东南",
+        "position": [
+          116.432,
+          39.884,
+          50
+        ],
+        "boresight_az_deg": 0,
+        "boresight_el_deg": 0,
+        "sensor_model": "esm_station",
+        "algorithm": "测向交叉定位"
+      },
+      {
+        "range_km": 15,
+        "fov_az_deg": 360,
+        "fov_el_deg": 90,
+        "sigma_az_deg": 1,
+        "sigma_el_deg": 1,
+        "sigma_range_m": 0,
+        "pd_max": 0.95,
+        "pd_min": 0.2,
+        "pfa": 0.0001,
+        "update_hz": 1,
+        "id": "4",
+        "kind": "passive_radar",
+        "name": "被动测向站-西南",
+        "position": [
+          116.36200000000001,
+          39.884,
+          50
+        ],
+        "boresight_az_deg": 0,
+        "boresight_el_deg": 0,
+        "sensor_model": "esm_station",
+        "algorithm": "测向交叉定位"
+      },
+      {
+        "range_km": 5,
+        "fov_az_deg": 6,
+        "fov_el_deg": 4.5,
+        "sigma_az_deg": 0.05,
+        "sigma_el_deg": 0.05,
+        "sigma_range_m": 5,
+        "pd_max": 0.9,
+        "pd_min": 0.15,
+        "pfa": 0.0001,
+        "update_hz": 2,
+        "resolution": [
+          1920,
+          1080
+        ],
+        "hfov_deg": 6,
+        "focal_mm": 200,
+        "min_px": 2,
+        "auto_track": true,
+        "stream_url": "rtsp://127.0.0.1:8554/optical_1",
+        "id": "5",
+        "kind": "optical",
+        "name": "光电跟踪仪-1",
+        "position": [
+          116.42500000000001,
+          39.921,
+          50
+        ],
+        "boresight_az_deg": 0,
+        "boresight_el_deg": 0,
+        "sensor_model": "eo_tracker",
+        "algorithm": "背景减除运动检测",
+        "mount": "ground"
+      },
+      {
+        "range_km": 3,
+        "fov_az_deg": 360,
+        "fov_el_deg": 90,
+        "sigma_az_deg": 2,
+        "sigma_el_deg": 2,
+        "sigma_range_m": 50,
+        "pd_max": 0.85,
+        "pd_min": 0.1,
+        "pfa": 0.0001,
+        "update_hz": 1,
+        "array_gain_db": 15,
+        "noise_floor_db": 30,
+        "atm_db_per_km": 3,
+        "id": "6",
+        "kind": "acoustic",
+        "name": "声学阵列-1",
+        "position": [
+          116.37100000000001,
+          39.882999999999996,
+          50
+        ],
+        "boresight_az_deg": 0,
+        "boresight_el_deg": 0,
+        "sensor_model": "acoustic_array",
+        "algorithm": "梅尔频谱+CNN 分类",
+        "mount": "ground"
+      }
+    ]
+  }
+}
+

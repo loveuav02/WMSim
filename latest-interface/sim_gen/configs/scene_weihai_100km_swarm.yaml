@@ -1,0 +1,143 @@
+# =====================================================================
+# 场景配置：100km 大范围 · 3 目标编队突防（压力/规模测试）
+# 目标数多、范围大，用来验证 100km 量级坐标转换与多目标批处理
+# =====================================================================
+scene:
+  projectname: "weihai_100km_swarm"
+  batch: "0"
+  name: "威海近海"
+  area_km: 100.0
+  center: [122.120, 37.510, 10.0]
+  start_time: "20261014093000000"
+  duration_s: 120
+  step_ms: 1000
+  coordinate: "WGS84"
+  map_provider: "tianditu"
+
+  targets:
+    # 编队1：3 架同型无人机，平行航线（team=1）
+    - id: 1
+      name: "无人机-长机"
+      model: "CH4"
+      class_cn: "无人机"
+      team: 1
+      rcs_m2: 0.8
+      speed_mps: 45.0
+      max_accel: 3.0
+      emitter: {rf_ghz: 9.0, pw_us: 20.0, prf_hz: 1000.0, pa_db: 50.0, inner_mod: "LFM"}
+      acoustic: {spl_db: 82.0, spectrum_peak_hz: 80.0}
+      optical: {size_m: [8.5, 2.0, 2.5]}
+      threat: {value: 0.7, grade: "中威胁", function: "侦察"}
+      waypoints:
+        - [122.000, 37.400, 3000.0]
+        - [122.150, 37.500, 3000.0]
+        - [122.300, 37.600, 3000.0]
+    - id: 2
+      name: "无人机-僚机1"
+      model: "CH4"
+      class_cn: "无人机"
+      team: 1
+      rcs_m2: 0.8
+      speed_mps: 45.0
+      max_accel: 3.0
+      emitter: {rf_ghz: 9.0, pw_us: 20.0, prf_hz: 1000.0, pa_db: 50.0, inner_mod: "LFM"}
+      acoustic: {spl_db: 82.0, spectrum_peak_hz: 80.0}
+      optical: {size_m: [8.5, 2.0, 2.5]}
+      threat: {value: 0.7, grade: "中威胁", function: "侦察"}
+      start_offset_s: 4.0
+      waypoints:
+        - [121.995, 37.415, 3100.0]
+        - [122.145, 37.515, 3100.0]
+        - [122.295, 37.615, 3100.0]
+    - id: 3
+      name: "无人机-僚机2"
+      model: "CH4"
+      class_cn: "无人机"
+      team: 1
+      rcs_m2: 0.8
+      speed_mps: 45.0
+      max_accel: 3.0
+      emitter: {rf_ghz: 9.0, pw_us: 20.0, prf_hz: 1000.0, pa_db: 50.0, inner_mod: "LFM"}
+      acoustic: {spl_db: 82.0, spectrum_peak_hz: 80.0}
+      optical: {size_m: [8.5, 2.0, 2.5]}
+      threat: {value: 0.7, grade: "中威胁", function: "侦察"}
+      start_offset_s: 8.0
+      waypoints:
+        - [121.990, 37.430, 3200.0]
+        - [122.140, 37.530, 3200.0]
+        - [122.290, 37.630, 3200.0]
+
+  sensors:
+    - id: "1"
+      kind: active_radar
+      name: "100km预警雷达"
+      position: [122.120, 37.510, 120.0]
+      range_km: 100.0
+      fov_az_deg: 360.0
+      sigma_az_deg: 0.3
+      sigma_el_deg: 0.3
+      sigma_range_m: 60.0
+      alt_sigma_scale: 4.0
+      pd_max: 0.9
+      pd_min: 0.15
+      pfa: 5.0e-5
+      update_hz: 1.0
+
+    - id: "2"
+      kind: passive_radar
+      name: "被动站-A"
+      position: [122.020, 37.470, 60.0]
+      range_km: 120.0
+      fov_az_deg: 360.0
+      sigma_az_deg: 1.5
+      pd_max: 0.85
+      pd_min: 0.10
+      pfa: 1.0e-4
+      update_hz: 1.0
+    - id: "3"
+      kind: passive_radar
+      name: "被动站-B"
+      position: [122.260, 37.480, 55.0]
+      range_km: 120.0
+      fov_az_deg: 360.0
+      sigma_az_deg: 1.5
+      pd_max: 0.85
+      pd_min: 0.10
+      pfa: 1.0e-4
+      update_hz: 1.0
+    - id: "4"
+      kind: passive_radar
+      name: "被动站-C"
+      position: [122.110, 37.620, 70.0]
+      range_km: 120.0
+      fov_az_deg: 360.0
+      sigma_az_deg: 1.5
+      pd_max: 0.85
+      pd_min: 0.10
+      pfa: 1.0e-4
+      update_hz: 1.0
+
+    - id: "7"
+      kind: optical
+      name: "远程光电"
+      position: [122.120, 37.510, 150.0]
+      range_km: 30.0
+      auto_track: true
+      resolution: [1920, 1080]
+      hfov_deg: 3.0
+      focal_mm: 1000.0
+      min_px: 2.0
+      update_hz: 1.0
+
+    - id: "0"
+      kind: acoustic
+      name: "声阵列-A"
+      position: [122.118, 37.508, 40.0]
+      range_km: 8.0
+      fov_az_deg: 360.0
+      sigma_az_deg: 2.5
+      sigma_el_deg: 2.5
+      sigma_range_m: 120.0
+      pd_max: 0.8
+      pd_min: 0.05
+      update_hz: 1.0

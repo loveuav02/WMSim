@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UE 场景全景俯视</title>
+<link rel="stylesheet" href="/web/assets/theme.css">
+<link rel="stylesheet" href="/web/assets/ue_overview.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>UE 场景全景俯视</h1>
+    <p id="project_name">等待场景数据</p>
+  </div>
+  <div class="actions">
+    <span id="state_badge" class="state starting">正在连接</span>
+    <button id="fullscreen_btn" type="button" title="全屏显示俯视画面">⛶ 全屏</button>
+    <a class="button" href="/ue">📷 光学第一视角</a>
+    <a class="button" href="/">← 返回想定编辑</a>
+    <button id="stop_btn" class="danger" type="button">停止 UE</button>
+  </div>
+</header>
+
+<main class="overview-layout">
+  <section class="viewer-column">
+    <div id="scene_stage" class="scene-stage">
+      <div id="empty_state" class="empty-state">
+        <span class="spinner"></span>
+        <b>等待 UE 顶视相机</b>
+        <small>地形加载后将自动显示全场景</small>
+      </div>
+      <img id="overview_frame" alt="UE 场景全景俯视画面">
+      <span id="live_badge" class="live-badge">LIVE</span>
+    </div>
+    <div class="viewer-footer">
+      <span><i class="dot target"></i>目标与航迹</span>
+      <span><i class="dot active"></i>主动雷达</span>
+      <span><i class="dot passive"></i>被动测向</span>
+      <span><i class="dot optical"></i>光学</span>
+      <span><i class="dot acoustic"></i>声学</span>
+      <span>滚轮缩放 · 上滚放大，下滚缩小</span>
+      <time id="frame_time">--</time>
+    </div>
+  </section>
+
+  <aside class="telemetry">
+    <section>
+      <h2>视图参数</h2>
+      <div class="metrics">
+        <div><span>城市</span><b id="city">北京</b></div>
+        <div><span>目标数</span><b id="target_count">--</b></div>
+        <div><span>自适应高度</span><b id="camera_height">--</b></div>
+        <div><span>地面覆盖</span><b id="coverage">--</b></div>
+        <div><span>水平视场</span><b id="camera_fov">--</b></div>
+        <div><span>高清采集</span><b id="resolution">--</b></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>实时目标</h2>
+      <div id="target_list" class="target-list">
+        <div class="target-empty">暂无目标位置</div>
+      </div>
+    </section>
+
+    <section class="run-state">
+      <h2>运行状态</h2>
+      <dl>
+        <div><dt>UE 进程</dt><dd id="runtime_state">--</dd></div>
+        <div><dt>顶视相机</dt><dd id="camera_state">--</dd></div>
+        <div><dt>更新频率</dt><dd>2 Hz</dd></div>
+      </dl>
+      <p id="camera_error" class="error"></p>
+    </section>
+
+    <details id="log_panel" class="log-panel">
+      <summary>运行日志</summary>
+      <pre id="runtime_log">等待运行信息…</pre>
+    </details>
+  </aside>
+</main>
+
+<script src="/web/assets/ue_overview.js"></script>
+</body>
+</html>

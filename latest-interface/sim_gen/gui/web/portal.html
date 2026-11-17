@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>低空融合探测系统 · 三个世界</title>
+<link rel="stylesheet" href="/web/assets/theme.css">
+<link rel="stylesheet" href="/web/assets/portal.css?v=20261115-decision-fullscreen">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <span class="logo" aria-hidden="true">◈</span>
+    <div class="brand"><h1>低空融合探测系统</h1></div>
+    <span class="spacer"></span>
+    <span id="service_state" class="service-state">正在连接服务</span>
+    <span class="who"><b id="uname">—</b><a href="/logout" target="_top">退出</a></span>
+  </header>
+  <nav class="world-tabs" role="tablist" aria-label="世界切换">
+    <button id="tab-physical" role="tab" aria-controls="world-physical" aria-selected="true" data-world="physical">物理世界</button>
+    <button id="tab-perception" role="tab" aria-controls="world-perception" aria-selected="false" data-world="perception" tabindex="-1">感知世界</button>
+    <button id="tab-decision" role="tab" aria-controls="world-decision" aria-selected="false" data-world="decision" tabindex="-1">决策世界</button>
+  </nav>
+  <main>
+    <section id="world-physical" class="world-panel" role="tabpanel" aria-labelledby="tab-physical">
+      <iframe title="物理世界 UE 全景俯视" data-src="/physical?embed=1" allow="fullscreen"></iframe>
+    </section>
+    <section id="world-perception" class="world-panel" role="tabpanel" aria-labelledby="tab-perception" hidden>
+      <iframe id="perception_frame" title="感知世界 地图布设与数据生成" data-src="/perception?embed=1" allow="fullscreen"></iframe>
+    </section>
+    <section id="world-decision" class="world-panel decision-stage" role="tabpanel" aria-labelledby="tab-decision" hidden>
+      <nav class="decision-dock" aria-label="决策世界模块">
+        <span>决策世界</span>
+        <button id="decision-situation-tab" type="button" aria-controls="decision-situation" aria-selected="true" onclick="showDecisionMode('situation')">态势可视化</button>
+        <button id="decision-evaluation-tab" type="button" aria-controls="decision-evaluation" aria-selected="false" onclick="showDecisionMode('evaluation')">算法评估</button>
+      </nav>
+      <div id="decision-situation" class="decision-view" role="tabpanel" aria-labelledby="decision-situation-tab">
+        <iframe id="decision_situation_frame" title="决策世界 Cesium 态势可视化" data-src="/cesium/Apps/Situation3D.html" allow="fullscreen"></iframe>
+      </div>
+      <div id="decision-evaluation" class="decision-view" role="tabpanel" aria-labelledby="decision-evaluation-tab" hidden>
+        <iframe id="decision_evaluation_frame" title="决策世界 算法评估结果" data-src="/results"></iframe>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="/web/assets/portal.js?v=20261115-decision-no-new-window"></script>
+</body>
+</html>

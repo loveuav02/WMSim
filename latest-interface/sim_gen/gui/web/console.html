@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>低空融合探测系统</title>
+<link rel="stylesheet" href="/static/leaflet.css">
+<link rel="stylesheet" href="/web/assets/theme.css">
+<link rel="stylesheet" href="/web/assets/console.css?v=20261116-beihang-scene">
+</head>
+<body>
+<header>
+  <h1 id="app_title">低空融合探测系统 · 想定编辑</h1>
+  <div class="who" id="who"><a href="/portal#perception">返回三个世界</a></div>
+</header>
+
+<main class="perception-stage" aria-label="感知世界地图工作区">
+  <div id="map" aria-label="想定布设地图"></div>
+  <section class="map-toolbar" id="map_toolbar" aria-label="想定编辑工具">
+    <div class="workspace-nav">
+      <div class="workspace-heading"><strong>感知世界</strong><span id="map_scene_name">北京 · 天安门</span></div>
+      <nav class="tabs" aria-label="想定编辑选项">
+        <button id="tab0" onclick="toggleEditor(0)" aria-controls="editor_panel" aria-expanded="false">① 想定信息</button>
+        <button id="tab1" onclick="toggleEditor(1)" aria-controls="editor_panel" aria-expanded="false">② 传感器布设</button>
+        <button id="tab2" onclick="toggleEditor(2)" aria-controls="editor_panel" aria-expanded="false">③ 目标与航迹</button>
+        <button id="tab3" onclick="toggleEditor(3)" aria-controls="editor_panel" aria-expanded="false">④ 算法配置</button>
+        <button id="tab4" onclick="toggleEditor(4)" aria-controls="editor_panel" aria-expanded="false">⑤ 想定运行</button>
+        <button id="tab5" onclick="toggleEditor(5)" aria-controls="editor_panel" aria-expanded="false">⑥ 库管理</button>
+      </nav>
+      <div class="workspace-actions">
+        <button id="btn_save" data-rl="btn_save" onclick="doSave()">保存想定</button>
+        <button class="primary" id="btn_run" data-rl="btn_run" onclick="doRun()">▶ 运行想定</button>
+      </div>
+    </div>
+    <div class="deployment-toolbar">
+      <div class="map-place-tools">
+        <label class="map-inline map-place-select">布设对象
+          <select id="map_place_kind" onchange="onMapPlaceChange()" aria-label="地图布设对象"></select>
+        </label>
+        <label id="map_alt_wrap" class="map-inline" hidden>目标海拔 m
+          <input type="number" id="map_target_alt" value="300" step="10">
+        </label>
+        <button id="btn_place" class="primary" onclick="togglePlace()" aria-pressed="false">开始布设</button>
+        <button id="btn_waypoints_done" onclick="finishMapWaypoints()" hidden>完成航点</button>
+      </div>
+      <div class="map-view-tools">
+        <button onclick="fitMap()">显示当前场景</button>
+        <button id="btn_ue_compare" onclick="openUeCompare()" disabled>UE 场景对照</button>
+        <label class="map-inline"><input type="checkbox" id="show_range" checked onchange="renderMap()">探测范围圈</label>
+        <details class="map-download">
+          <summary>离线地图</summary>
+          <div class="row">
+            <button id="btn_prefetch" onclick="prefetchTiles()">预下载当前区域瓦片</button>
+            <button onclick="openPreModal()">按经纬度范围预下载</button>
+          </div>
+        </details>
+        <button id="btn_map_fullscreen" onclick="toggleMapFullscreen()" aria-pressed="false">全屏</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="editor-panel" id="editor_panel" aria-labelledby="editor_title" hidden>
+    <div class="editor-heading">
+      <h2 id="editor_title">想定信息</h2>
+      <button id="btn_close_editor" onclick="closeEditorPanel(true)" aria-label="收起编辑面板">收起 ×</button>
+    </div>
+    <div class="editor-content">
+
+    <!-- ① 想定信息 -->
+    <div class="pane" id="pane0">
+      <div class="card only-police" id="plan_card">
+        <h2>预案模板</h2>
+        <div class="plans">
+          <button class="plan" onclick="applyPlan('daily')">
+            <b>日常巡防</b><span>8 km 覆盖</span>
+          </button>
+          <button class="plan" onclick="applyPlan('key')">
+            <b>重点布防</b><span>5 km 覆盖</span>
+          </button>
+          <button class="plan urgent" onclick="applyPlan('emerg')">
+            <b>应急处突</b><span>3 km 覆盖</span>
+          </button>
+        </div>
+        <div class="planhint" id="plan_hint">选择模板后，范围与时长会按预案自动调整</div>
+      </div>
+      <div class="card">
+        <h2 id="h_geo">地理信息</h2>
+        <div class="row">
+          <label>预设
+            <select id="s_preset">
+              <option value="">— 选择实验室已有场景 —</option>
+              <option data-scene="tiananmen" data-lon="116.397" data-lat="39.909" data-alt="50" data-area="10" data-nm="北京城区">北京（天安门 10km）</option>
+              <option data-scene="beihang" data-lon="116.3441426" data-lat="39.9817256" data-alt="50" data-area="5" data-nm="北航海淀校区">北京（北航海淀校区 5km）</option>
+              <option data-lon="117.201" data-lat="39.084" data-alt="10" data-area="5"  data-nm="天津城区">天津（5km）</option>
+              <option data-lon="122.120" data-lat="37.512" data-alt="20" data-area="100" data-nm="威海海域">威海（100km 海上）</option>
+              <option data-lon="114.305" data-lat="30.593" data-alt="30" data-area="20" data-nm="武汉城区">武汉（20km）</option>
+              <option data-lon="108.940" data-lat="34.341" data-alt="400" data-area="30" data-nm="西安">西安（30km）</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>中心经度<input type="number" step="0.0001" id="s_lon" value="116.397"></label>
+          <label>中心纬度<input type="number" step="0.0001" id="s_lat" value="39.909"></label>
+          <label>地面海拔 m<input type="number" id="s_alt" value="50"></label>
+          <label>范围 km<input type="number" id="s_area" value="10"></label>
+          <label>坐标基准
+            <select id="s_coordbase">
+              <option value="WGS84" selected>真实地理坐标（WGS84）</option>
+              <option value="UE_Virtual">UE 虚拟场景坐标</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-rl="sim">仿真参数</h2>
+        <div class="row">
+          <label>仿真时长 s<input type="number" id="s_dur" value="60"></label>
+          <label>仿真步长 ms<input type="number" id="s_step" value="1000"></label>
+          <label>开始时间(17位)<input class="wide" id="s_time" value="20261014090000000"></label>
+          <label>批次<input type="number" id="s_batch" value="0"></label>
+          <label id="datarow" style="display:none">数据来源
+            <select id="s_datasource">
+              <option value="sim">仿真生成</option>
+              <option value="replay">实测回放</option>
+              <option value="live">实时接入</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-rl="hub">主控中心</h2>
+        <div class="row">
+          <label>经度<input type="number" step="0.0001" id="c_lon" value="116.3905"></label>
+          <label>纬度<input type="number" step="0.0001" id="c_lat" value="39.8975"></label>
+          <label>通信方式
+            <select id="c_comms">
+              <option>专网（理想化）</option>
+              <option>公共通信网</option>
+              <option>自组网</option>
+            </select>
+          </label>
+          <label>带宽 Mbps<input type="number" id="c_bw" value="100"></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 传感器布设 -->
+    <div class="pane" id="pane1">
+      <div class="card">
+        <h2 data-rl="dev">传感器布设</h2>
+        <div class="subtabs">
+          <button id="kt_active_radar" class="active" onclick="showKind('active_radar')">主动雷达</button>
+          <button id="kt_passive_radar" onclick="showKind('passive_radar')">被动测向</button>
+          <button id="kt_optical" onclick="showKind('optical')">光学</button>
+          <button id="kt_acoustic" onclick="showKind('acoustic')">声学</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label>库内型号
+            <select id="model_pick" style="min-width:280px"></select>
+          </label>
+          <button class="primary" onclick="addFromLib()">+ 布设该型号</button>
+          <button id="btn_esmnet" onclick="addEsmNet()" style="display:none">+ 3 站组网</button>
+        </div>
+        <div id="sensors"></div>
+      </div>
+    </div>
+
+    <!-- ③ 目标与航迹 -->
+    <div class="pane" id="pane2">
+      <div class="card">
+        <h2 data-rl="tgt">目标与航迹</h2>
+        <div class="row">
+          <button onclick="addTarget('无人机')">+ 无人机</button>
+          <button onclick="addTarget('巡飞弹')">+ 巡飞弹</button>
+          <button onclick="addTarget('直升机')">+ 直升机</button>
+          <button onclick="addTarget('导弹')">+ 导弹</button>
+          <button onclick="addSwarm()">+ 无人机编队(5架)</button>
+          <button onclick="openTargetModal()">＋ 自定义目标</button>
+        </div>
+        <div id="targets"></div>
+      </div>
+    </div>
+
+    <!-- ④ 算法配置（按传感器大类切小页签，老师 10-29 要求与布设页一致） -->
+    <div class="pane" id="pane3">
+      <div class="card" id="algo_card">
+        <h2 id="algo_title"><span id="algo_title_txt">算法配置</span></h2>
+        <div id="algo_body">
+        <div class="row">
+          <label style="min-width:320px">融合算法（AA00）
+            <select id="fusion_algo" onchange="state.fusion=this.value;renderJson()"></select>
+          </label>
+        </div>
+        <div class="subtabs" style="margin-bottom:10px">
+          <button id="at3_active_radar" class="active" onclick="showAlgoKind('active_radar')">主动雷达</button>
+          <button id="at3_passive_radar" onclick="showAlgoKind('passive_radar')">被动测向</button>
+          <button id="at3_optical" onclick="showAlgoKind('optical')">光学</button>
+          <button id="at3_acoustic" onclick="showAlgoKind('acoustic')">声学</button>
+        </div>
+        <div id="algo_list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑤ 想定运行 -->
+    <div class="pane" id="pane4">
+      <div class="card">
+        <h2 data-rl="save">想定保存与载入</h2>
+        <div class="row">
+          <label>想定名称<input class="wide" id="s_name" value="demo_scene"></label>
+          <label style="flex:1;min-width:260px">想定描述<input class="wide" style="width:100%" id="s_desc"
+              value="北京地区低空防护，多传感器对无人机/巡飞弹探测"></label>
+        </div>
+        <div class="row">
+          <label>已保存想定
+            <select id="scen_list" style="min-width:220px"><option value="">— 刷新后可选 —</option></select>
+          </label>
+          <button id="btn_load" data-rl="btn_load" onclick="doLoad()">📂 载入想定</button>
+          <button onclick="refreshScenList()">⟳ 刷新列表</button>
+          <button onclick="openLibModal()">📦 查看传感器库</button>
+        </div>
+      </div>
+      <div class="card" id="logpane">
+        <h2 data-rl="run">运行控制</h2>
+        <div class="bar" style="margin-top:0">
+          <button id="btn_ue_sync" onclick="syncUeToAirSim()">⇄ 同步到 UE</button>
+          <button id="btn_ue_start" onclick="startPerceptionUe()">▶ 启动感知 UE</button>
+          <button id="btn_check" onclick="doCheck()">✓ 字段自检</button>
+          <button onclick="doExportJson()">⬇ 导出 JSON</button>
+        </div>
+        <pre id="log">就绪</pre>
+        <details style="margin-top:8px">
+          <summary>simStart 消息预览</summary>
+          <textarea id="json" spellcheck="false"></textarea>
+        </details>
+      </div>
+    </div>
+
+    <!-- ⑥ 库管理（老师 11-06：地图库 / 传感器库 / 目标库统一放一块） -->
+    <div class="pane" id="pane5">
+      <div class="card">
+        <h2>传感器库<span class="h2sub">共 <b id="lib_cnt">0</b> 个型号 · 版本 <span id="lib_ver"></span></span></h2>
+        <div class="row">
+          <button onclick="openLibModal()">📦 查看 / 新增型号</button>
+          <button onclick="renderLibrary()">⟳ 刷新</button>
+        </div>
+        <div id="lib_table" class="libtable"></div>
+      </div>
+      <div class="card">
+        <h2>目标库<span class="h2sub">典型目标参数，新建目标时可直接套用</span></h2>
+        <div id="tgt_table" class="libtable"></div>
+      </div>
+      <div class="card">
+        <h2>地图库<span class="h2sub">离线可用的地图范围就存在这里</span></h2>
+        <div id="map_lib_stats" class="policysum" style="margin-top:0"></div>
+        <div class="row">
+          <button onclick="openPreModal()">⬇ 按经纬度范围预下载</button>
+          <button onclick="refreshMapLib()">⟳ 刷新</button>
+        </div>
+        <div class="policyfoot">预下载是按“中心点 + 范围”把各缩放级别的瓦片一次性存到本地（gui/static/tilecache）。下过的地方断网也能看；没下过的地方第一次打开要联网。</div>
+      </div>
+    </div>
+    </div>
+  </aside>
+  <div class="map-help" id="map_place_hint" aria-live="polite">选择布设对象，点击“开始布设”后在地图上落点；图标和航点可拖动。</div>
+  <footer class="map-footer">
+    <div class="map-context">
+      <div class="map-scene-status" id="map_scene_status" role="status"></div>
+      <div id="map_stats"></div>
+    </div>
+    <button class="map-activity" onclick="showTab(4)" aria-controls="editor_panel" title="查看运行日志">
+      <span class="activity-dot" aria-hidden="true"></span><span id="activity_text" aria-live="polite">就绪</span><span class="activity-link">运行日志 ›</span>
+    </button>
+  </footer>
+</main>
+
+<dialog id="ue_compare" class="ue-compare-dialog" aria-labelledby="ue_compare_title">
+  <div class="ue-compare-header">
+    <h2 id="ue_compare_title">物理场景位置对照</h2>
+    <button onclick="document.getElementById('ue_compare').close()" aria-label="关闭场景对照">关闭</button>
+  </div>
+  <p id="ue_compare_status" class="muted"></p>
+  <div class="ue-compare-view">
+    <img id="ue_compare_image" src="/web/physical/beijing-tiananmen-10km.jpg?v=20261113-loaded-square"
+         alt="与物理世界相同的北京天安门10千米场景，仅用于位置对照" loading="lazy">
+    <span id="ue_compare_location" class="ue-compare-location" hidden aria-label="道路地图选中位置"></span>
+  </div>
+  <p class="muted">红色标记对应道路地图上的选中位置。请在道路地图中完成布设。</p>
+</dialog>
+
+<!-- ============ 修改传感器弹窗 ============ -->
+<div id="sensor_modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.45)"
+     onclick="if(event.target===this)closeSensorEdit()">
+  <div style="background:#fff;max-width:620px;margin:8vh auto;border-radius:10px;padding:18px 22px;
+              box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h2 style="margin:0;font-size:16px;color:#1e3a5f">修改传感器</h2>
+      <button onclick="closeSensorEdit()">✕ 关闭</button>
+    </div>
+    <div class="row">
+      <label>名称<input id="se_name" style="width:200px"></label>
+      <label>型号<select id="se_model" style="min-width:260px" onchange="onEditModelChange()"></select></label>
+    </div>
+    <div class="row">
+      <label>经度<input type="number" step="0.0001" id="se_lon"></label>
+      <label>纬度<input type="number" step="0.0001" id="se_lat"></label>
+      <label style="flex-direction:row;align-items:center;gap:5px">贴地<input type="checkbox" id="se_ground"></label>
+      <label>高度 m<input type="number" id="se_alt"></label>
+    </div>
+    <div class="row" id="se_dirrow">
+      <label>探测方位 °<input type="number" id="se_az"></label>
+      <label>俯仰 °<input type="number" id="se_el"></label>
+    </div>
+    <div class="row">
+      <label>接入方式
+        <select id="se_proto" onchange="onProtoChange()">
+          <option value="sim">本地仿真数据</option>
+          <option value="udp">UDP 数据接入</option>
+          <option value="tcp">TCP 数据接入</option>
+          <option value="rtsp">RTSP 视频流</option>
+        </select>
+      </label>
+      <label id="se_addrwrap" style="display:none">地址 / IP<input class="wide" id="se_addr" placeholder="192.168.1.20"></label>
+      <label id="se_portwrap" style="display:none">端口<input type="number" id="se_port" placeholder="5001"></label>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-bottom:0">
+      <button class="primary" onclick="saveSensorEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 自定义目标弹窗 ============ -->
+<div id="tgt_modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.45)"
+     onclick="if(event.target===this)closeTargetModal()">
+  <div style="background:#fff;max-width:720px;margin:8vh auto;border-radius:10px;padding:18px 22px;
+              box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h2 style="margin:0;font-size:16px;color:#1e3a5f">自定义目标</h2>
+      <button onclick="closeTargetModal()">✕ 关闭</button>
+    </div>
+    <div class="row">
+      <label>名称<input id="tg_name" style="width:180px"></label>
+      <label>型号代号<input id="tg_model" style="width:130px"></label>
+      <label>类别
+        <select id="tg_class">
+          <option>无人机</option><option>巡飞弹</option><option>直升机</option>
+          <option>导弹</option><option>固定翼</option><option>其他</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label>RCS m²<input type="number" step="0.01" id="tg_rcs" value="0.05"></label>
+      <label>速度 m/s<input type="number" id="tg_speed" value="25"></label>
+      <label>最大加速度 m/s²<input type="number" step="0.5" id="tg_acc" value="4"></label>
+      <label>威胁等级
+        <select id="tg_grade"><option>低威胁</option><option>中威胁</option><option>高威胁</option></select>
+      </label>
+    </div>
+    <div class="row">
+      <label>载频 GHz<input type="number" step="0.01" id="tg_rf" value="2.44"></label>
+      <label>声压 dB<input type="number" id="tg_spl" value="72"></label>
+      <label>频谱峰值 Hz<input type="number" id="tg_peak" value="130"></label>
+      <label>尺寸 长,宽,高 m<input id="tg_size" style="width:140px" value="1.2, 1.0, 0.45"></label>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-bottom:0">
+      <button class="primary" onclick="saveCustomTarget()">保存并布设</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 修改目标弹窗 ============ -->
+<div id="tgt_edit_modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.45)"
+     onclick="if(event.target===this)closeTargetEdit()">
+  <div style="background:#fff;max-width:780px;margin:7vh auto;border-radius:10px;padding:18px 22px;
+              box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h2 style="margin:0;font-size:16px;color:#1e3a5f" id="te_title">修改目标</h2>
+      <button onclick="closeTargetEdit()">✕ 关闭</button>
+    </div>
+    <div class="row">
+      <label>名称<input id="te_name" style="width:190px"></label>
+      <label>数量（编队）<input type="number" min="1" id="te_count" style="width:90px"></label>
+      <label>间距 m<input type="number" id="te_spacing" style="width:90px"></label>
+      <label>速度 m/s<input type="number" id="te_speed" style="width:90px"></label>
+    </div>
+    <div class="row">
+      <label>最大加速度 m/s²<input type="number" step="0.5" id="te_accel" style="width:90px"></label>
+      <label>RCS m²<input type="number" step="0.01" id="te_rcs" style="width:90px"></label>
+      <label>起飞延迟 s<input type="number" id="te_delay" style="width:90px"></label>
+      <label>威胁等级
+        <select id="te_grade"><option>低威胁</option><option>中威胁</option><option>高威胁</option></select>
+      </label>
+    </div>
+    <div class="row">
+      <span class="muted" style="min-width:40px">航点</span>
+      <button class="ghost" style="color:#1e3a5f;border-color:#cbd5e1;background:#fff" onclick="genLineEdit('line')">生成直线</button>
+      <button class="ghost" style="color:#1e3a5f;border-color:#cbd5e1;background:#fff" onclick="genLineEdit('ring')">生成环形巡逻</button>
+      <button class="ghost" onclick="wpFromModal()">📍 在地图上加点</button>
+      <span class="muted" id="te_wpinfo"></span>
+    </div>
+    <textarea id="te_wp" rows="5" style="width:100%;box-sizing:border-box;font-family:Consolas,monospace"></textarea>
+    <div class="row" style="justify-content:flex-end;margin:10px 0 0">
+      <button class="primary" onclick="saveTargetEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 传感器库弹窗 ============ -->
+<div id="lib_modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.45)"
+     onclick="if(event.target===this)closeLibModal()">
+  <div style="background:#fff;max-width:860px;margin:5vh auto;max-height:88vh;overflow:auto;
+              border-radius:10px;padding:18px 22px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0;font-size:16px;color:#1e3a5f">传感器库 <span class="muted" id="lib_ver"></span></h2>
+      <button onclick="closeLibModal()">✕ 关闭</button>
+    </div>
+    <div id="lib_table"></div>
+    <details style="margin-top:12px">
+      <summary>＋ 新增型号</summary>
+      <div class="row" style="margin-top:8px">
+        <label>类型
+          <select id="m_kind"><option value="active_radar">主动雷达</option><option value="passive_radar">被动测向</option>
+            <option value="optical">光学</option><option value="acoustic">声学</option></select>
+        </label>
+        <label>型号名称<input id="m_model" placeholder="如：XX 型相控阵雷达" style="width:200px"></label>
+        <label>库键(英文唯一)<input id="m_key" placeholder="如 radar_aesa_01" style="width:170px"></label>
+        <label style="flex-direction:row;align-items:center;gap:5px">有向(需给方位)
+          <input type="checkbox" id="m_dir"></label>
+      </div>
+      <div class="row">
+        <label>距离km<input type="number" id="m_range" value="10"></label>
+        <label>方位视场°<input type="number" id="m_fova" value="360"></label>
+        <label>俯仰视场°<input type="number" id="m_fove" value="45"></label>
+        <label>方位误差°<input type="number" step="0.1" id="m_siga" value="0.4"></label>
+        <label>俯仰误差°<input type="number" step="0.1" id="m_sige" value="0.4"></label>
+        <label>距离误差m<input type="number" id="m_sigrr" value="5"></label>
+        <label>更新率Hz<input type="number" step="0.1" id="m_hz" value="1"></label>
+      </div>
+      <div class="row">
+        <label style="flex:1;min-width:240px">一句话说明<input id="m_summary" style="width:100%" placeholder="如：重点方向警戒"></label>
+        <label style="flex:1;min-width:240px">参数来源<input id="m_source" style="width:100%" placeholder="如：厂商公开资料 / 师兄清单"></label>
+      </div>
+      <button class="primary" onclick="addLibModel()">保存到传感器库</button>
+    </details>
+  </div>
+</div>
+<script src="/static/leaflet.min.js"></script>
+<script src="/web/assets/ue-map.js?v=20261115-road-correspondence"></script>
+<script src="/web/assets/console.js?v=20261116-beihang-scene"></script>
+
+<!-- ============ 地图范围预下载弹窗 ============ -->
+<div id="pre_modal" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.45)"
+     onclick="if(event.target===this)closePreModal()">
+  <div style="background:#fff;max-width:540px;margin:10vh auto;border-radius:10px;padding:18px 22px;
+              box-shadow:0 20px 50px rgba(15,23,42,.28)">
+    <h3 style="margin:0 0 4px;font-size:var(--fs-lg);color:var(--c-text)">地图离线预下载</h3>
+    <div class="muted" style="margin-bottom:12px;line-height:1.6">
+      给一个中心点和范围，系统把这块地方各缩放级别的瓦片一次下到本地，以后断网也能用。
+    </div>
+    <div class="row">
+      <label>中心经度<input type="number" step="0.0001" id="pre_lon" value="116.397"></label>
+      <label>中心纬度<input type="number" step="0.0001" id="pre_lat" value="39.909"></label>
+      <label>范围 km<input type="number" id="pre_area" value="10"></label>
+    </div>
+    <div class="muted" id="pre_hint" style="margin-top:4px"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px;gap:8px">
+      <button onclick="preFillCurrent()">取当前场景坐标</button>
+      <button onclick="closePreModal()">取消</button>
+      <button class="primary" id="pre_go" onclick="doPrefetchArea()">开始下载</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

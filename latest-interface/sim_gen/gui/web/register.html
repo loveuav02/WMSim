@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>注册 · 低空融合探测系统</title>
+<link rel="stylesheet" href="/web/assets/theme.css">
+<link rel="stylesheet" href="/web/assets/auth.css">
+</head>
+<body>
+
+<div class="sky">
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+  <div class="cloud c4"></div>
+  <svg class="skyline" viewBox="0 0 1240 220" preserveAspectRatio="none">
+  <g fill="rgba(26,88,148,.11)">
+  <rect x="0" y="127" width="49" height="93"/>
+  <rect x="54" y="141" width="50" height="79"/>
+  <rect x="109" y="123" width="53" height="97"/>
+  <rect x="196" y="70" width="36" height="150"/>
+  <rect x="263" y="186" width="32" height="34"/>
+  <rect x="300" y="160" width="49" height="60"/>
+  <rect x="354" y="187" width="30" height="33"/>
+  <rect x="389" y="110" width="55" height="110"/>
+  <rect x="449" y="122" width="23" height="98"/>
+  <rect x="477" y="141" width="46" height="79"/>
+  <rect x="528" y="119" width="31" height="101"/>
+  <rect x="564" y="131" width="21" height="89"/>
+  <rect x="590" y="191" width="25" height="29"/>
+  <rect x="620" y="174" width="23" height="46"/>
+  <rect x="648" y="122" width="36" height="98"/>
+  <rect x="689" y="139" width="22" height="81"/>
+  <rect x="724" y="52" width="32" height="168"/>
+  <rect x="762" y="173" width="58" height="47"/>
+  <rect x="825" y="169" width="54" height="51"/>
+  <rect x="884" y="135" width="39" height="85"/>
+  <rect x="928" y="114" width="21" height="106"/>
+  <rect x="954" y="140" width="26" height="80"/>
+  <rect x="985" y="146" width="38" height="74"/>
+  <rect x="1042" y="82" width="38" height="138"/>
+  <rect x="1089" y="158" width="37" height="62"/>
+  <rect x="1131" y="133" width="35" height="87"/>
+  <rect x="1171" y="195" width="39" height="25"/>
+  <rect x="1215" y="126" width="25" height="94"/>
+  </g></svg>
+  <svg class="trail" viewBox="0 0 560 560" fill="none">
+    <circle cx="392" cy="318" r="158" stroke="rgba(31,127,208,.13)"/>
+    <circle cx="392" cy="318" r="104" stroke="rgba(31,127,208,.17)"/>
+    <circle cx="392" cy="318" r="52" stroke="rgba(31,127,208,.21)"/>
+    <path d="M-30 500C120 456 214 372 306 328S446 288 588 268"
+          stroke="rgba(31,127,208,.32)" stroke-width="1.6"
+          stroke-dasharray="7 9" stroke-linecap="round"/>
+    <path d="M392 318l16-7-6 15z" fill="rgba(31,127,208,.5)"/>
+    <circle cx="392" cy="318" r="3.2" fill="rgba(31,127,208,.55)"/>
+  </svg>
+</div>
+
+<div class="stage">
+  <div class="card wide">
+
+    <aside class="brand">
+      <div class="radar"><span></span><span></span><span></span><span></span><div class="sweep"></div></div>
+      <div class="logo"><i>◈</i><b>低空融合探测系统</b></div>
+      <h1>账号申请</h1>
+      <p>账号由系统统一分配<br>注册后使用该账号登录</p>
+    </aside>
+
+    <section class="panel">
+      <h2>注册</h2>
+      <p class="sub">选择用户类型后，系统会自动分配一个账号</p>
+
+      <form id="form" autocomplete="off">
+        <div class="field">
+          <label for="role">用户类型</label>
+          <select id="role" class="rolesel"></select>
+          <div class="rolehint" id="rolehint"></div>
+        </div>
+
+        <div class="field">
+          <label for="u">分配账号</label>
+          <div class="acct">
+            <input id="u" readonly value="生成中…">
+            <button type="button" id="regen">换一个</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="p">设置密码</label>
+          <input id="p" type="password" placeholder="至少 6 位" autocomplete="new-password">
+        </div>
+
+        <div class="field">
+          <label for="p2">确认密码</label>
+          <input id="p2" type="password" placeholder="再输入一次" autocomplete="new-password">
+        </div>
+
+        <div class="field">
+          <label for="n">姓名 / 席位名（选填）</label>
+          <input id="n" placeholder="如 张工">
+        </div>
+
+        <div class="field">
+          <label for="unit">所属单位（选填）</label>
+          <input id="unit" placeholder="填写所属单位">
+        </div>
+
+        <button class="submit" id="btn" type="submit">注 册</button>
+      </form>
+
+      <div class="msg" id="msg"></div>
+
+      <div class="foot">
+        <span>已有账号？</span>
+        <a href="/login">返回登录 →</a>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="page-foot">低空融合探测系统 · 本系统仅限授权人员使用</div>
+
+<script src="/web/assets/auth.js"></script>
+<script>
+const uEl = document.getElementById('u');
+const btn = document.getElementById('btn');
+let CODE = '';
+
+async function genName() {
+  uEl.value = '生成中…';
+  try {
+    const r = await fetch('/api/username?role=' + CUR_ROLE);
+    const j = await r.json();
+    CODE = j.username || '';
+    uEl.value = CODE || '生成失败，点右侧重试';
+  } catch (e) {
+    uEl.value = '生成失败，点右侧重试';
+  }
+}
+
+initRoleSelect(genName);
+genName();
+document.getElementById('regen').onclick = genName;
+
+document.getElementById('form').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const p = document.getElementById('p').value;
+  const p2 = document.getElementById('p2').value;
+
+  if (!CODE) { setMsg('账号还没生成，请点「换一个」重试'); return; }
+  if (p.length < 6) { setMsg('密码至少 6 位'); document.getElementById('p').focus(); return; }
+  if (p !== p2) { setMsg('两次输入的密码不一致'); document.getElementById('p2').focus(); return; }
+
+  busy(btn, true, '提交中…');
+  setMsg('');
+  const r = await api('/api/register', {
+    username: CODE,
+    password: p,
+    role: CUR_ROLE,
+    display_name: document.getElementById('n').value.trim(),
+    unit: document.getElementById('unit').value.trim()
+  });
+  busy(btn, false);
+
+  if (!r.ok) { setMsg(r.msg || '注册失败'); return; }
+
+  setMsg('注册成功，账号 ' + r.username + ' 已保存，正在跳转登录…', true);
+  btn.disabled = true;
+  setTimeout(() => {
+    location.href = '/login?u=' + encodeURIComponent(r.username) + '&new=1';
+  }, 1100);
+};
+
+document.getElementById('p2').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('form').requestSubmit(); }
+});
+</script>
+</body>
+</html>

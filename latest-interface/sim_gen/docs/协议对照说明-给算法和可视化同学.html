@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>接口协议对照说明 · 场景仿真与数据生成子系统</title>
+<style>
+  body{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:980px;margin:0 auto;padding:28px 20px 80px;color:#1e293b;line-height:1.75;background:#f8fafc}
+  h1{font-size:26px;border-bottom:3px solid #1e3a5f;padding-bottom:10px}
+  h2{font-size:20px;color:#1e3a5f;margin-top:44px;border-left:5px solid #1e3a5f;padding-left:12px}
+  h3{font-size:16px;color:#334155;margin-top:26px}
+  table{border-collapse:collapse;width:100%;margin:12px 0;background:#fff;font-size:14px}
+  th,td{border:1px solid #cbd5e1;padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#e2e8f0}
+  code,pre{font-family:Consolas,"Courier New",monospace}
+  code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-size:13px}
+  pre{background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:12.5px;line-height:1.55}
+  .tip{background:#ecfdf5;border-left:4px solid #10b981;padding:10px 14px;border-radius:6px;margin:14px 0}
+  .warn{background:#fffbeb;border-left:4px solid #f59e0b;padding:10px 14px;border-radius:6px;margin:14px 0}
+  .tag{display:inline-block;background:#1e3a5f;color:#fff;border-radius:4px;padding:1px 8px;font-size:12px;margin-right:4px}
+  .muted{color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+
+<h1>接口协议对照说明<br><span style="font-size:15px;color:#64748b">场景仿真与数据生成子系统 ｜ 对齐《8.14 接口核对》文档 ｜ 版本 2026-10-25</span></h1>
+
+<p>这份文档回答一个问题：<b>《8.14 接口核对》里定义的每一条消息，在我们系统里长什么样、从哪来、到哪去。</b>
+算法同学和可视化同学按本文档对接即可，不需要读我们的代码。所有示例都是真实运行数据（想定 <code>scene_北京城区</code>，批次 0，2026-10-14 09:00:00 起，60 秒，步长 1s）。</p>
+
+<div class="tip"><b>一句话总览：</b>仿真开始时，我们发一条 <code>simStart</code>（MQTT 70001）告诉下游"有哪些传感器、哪些目标、什么航迹"；仿真过程中，每个传感器每个时刻各发一条 <code>simData</code>（AA01/AA02/AA03/AA04）；最后融合模块每秒发一条 <code>AA00</code>（或 AA05，按对接方口径）；结束时发 <code>endFlag=true</code> 的 simData（70004）。文件类结果（图片等）通过 HTTP 上传接口传到数据整编系统。</div>
+
+<!-- ================================================== -->
+<h2>1. 角色与数据流</h2>
+
+<pre>
+┌──────────────────┐   simStart (70001)    ┌──────────────┐
+│  场景仿真与数据生成 │ ───────────────────→ │  算法管理调度  │
+│  （本系统）        │   simData (70002/3)   │  平台（算法）  │
+│                  │ ←───────────────────  │              │
+│                  │   识别结果 (70003)     └──────────────┘
+│                  │                              │
+│                  │   AA00/AA05 融合结果   ┌──────┴───────┐
+│                  │ ───────────────────→ │ 可视化（态势） │
+└──────────────────┘                      └──────────────┘
+        │
+        └── 图片/特征文件 → HTTP 上传 → 数据整编系统（MinIO）
+</pre>
+
+<ul>
+<li><b>本系统（数据源头）</b>：产出 simStart 配置 + 四类传感器的模拟数据流 + 融合结果。</li>
+<li><b>算法同学</b>：接收 AA01~AA04 的"待识别数据"，跑识别/融合算法，回发 70003 识别结果。</li>
+<li><b>可视化同学</b>：接收 AA00/AA05 融合结果（含轨迹、威胁等级）画态势。</li>
+</ul>
+
+<!-- ================================================== -->
+<h2>2. 坐标与单位约定（对接前必读）</h2>
+
+<table>
+<tr><th>项目</th><th>约定</th><th>示例</th></tr>
+<tr><td>坐标系</td><td>WGS84 经纬高，<code>[经度, 纬度, 高度m]</code>（高度为海拔）</td><td><code>[116.387, 39.901, 300.0]</code></td></tr>
+<tr><td>经纬度字符串</td><td>simStart 里用逗号串，10 位小数</td><td><code>"116.3970000000,39.9090000000,50.0"</code></td></tr>
+<tr><td>速度</td><td>ENU 分量 m/s：simData 里 <code>[东, 北, 天]</code>；AA00 融合里 <code>[东, 北, 天, 0.0]</code>（第 4 位预留）</td><td><code>[-4.36, 24.74, 0.01]</code> = 向西北偏北 25 m/s</td></tr>
+<tr><td>时间</td><td>simData 的 <code>time</code> 为 Unix 秒级时间戳（int）；simStart 里为 17 位字符串 <code>yyyyMMddHHmmssSSS</code></td><td><code>1791939600</code> ↔ <code>"20261014090000000"</code></td></tr>
+<tr><td>像素坐标（AA03）</td><td><code>[x_px, y_px]</code>，原点在图像<b>左上角</b>，x 向右 y 向下</td><td><code>[960.09, 540.66]</code>（1920×1080 图像中心附近）</td></tr>
+<tr><td>角度</td><td>方位角 0°=正北，顺时针增大（doa / yaw）；俯仰角上正下负</td><td><code>doa: 197.5</code> = 南偏西</td></tr>
+</table>
+
+<!-- ================================================== -->
+<h2>3. MQTT 主题与上传接口总表</h2>
+
+<table>
+<tr><th>主题/接口</th><th>名称</th><th>方向</th><th>内容</th></tr>
+<tr><td><code>70001</code></td><td>pg_scene_modeling_start（simStart）</td><td>本系统 → 算法平台</td><td>场景配置：传感器清单、目标清单、航迹</td></tr>
+<tr><td><code>70002</code></td><td>simData · 待识别数据</td><td>本系统 → 算法平台</td><td>AA01~AA04 各模态探测结果（本文 §5~§8）</td></tr>
+<tr><td><code>70003</code></td><td>pg_data_processor_finish</td><td>算法平台 → 本系统</td><td>识别结果回传</td></tr>
+<tr><td><code>70004</code></td><td>pg_scene_modeling_end</td><td>本系统 → 算法平台</td><td>仿真结束标志 <code>endFlag: true</code></td></tr>
+<tr><td><code>POST /api/hdmc/datamanager/datasource/fileUpload</code></td><td>结果文件上传</td><td>本系统 → 数据整编</td><td>图片/特征文件（multipart，附 catalogId + appId）</td></tr>
+</table>
+
+<p class="muted">上传接口地址：<code>http://172.16.10.13:30695/api/hdmc/datamanager/datasource/fileUpload</code>。catalogId：242=主动雷达、243=被动雷达、244=光学、245=声学、246=融合。</p>
+
+<!-- ================================================== -->
+<h2>4. simStart —— 仿真创建消息（70001）</h2>
+
+<p>一帧消息定全场：下游收到它就知道这次仿真有几个传感器、几个目标、目标沿什么航迹飞。<b>只在仿真开始时发一次。</b></p>
+
+<h3>4.1 顶层结构</h3>
+<table>
+<tr><th>字段</th><th>类型</th><th>含义</th></tr>
+<tr><td><code>type</code></td><td>str</td><td>固定 <code>"simStart"</code></td></tr>
+<tr><td><code>sence</code></td><td>obj</td><td>场景全局信息（注意：文档原文拼写就是 sence，不是 scene，勿"纠正"）</td></tr>
+<tr><td><code>sence.projectname</code></td><td>str</td><td>想定名（全局唯一，贯穿所有后续消息）</td></tr>
+<tr><td><code>sence.center</code></td><td>str</td><td>场景中心"经,纬,高"</td></tr>
+<tr><td><code>sence.batch</code></td><td>str</td><td>批次号（同想定可跑多批次）</td></tr>
+<tr><td><code>sence.startTime / endTime</code></td><td>str</td><td>仿真起止时刻，17 位字符串</td></tr>
+<tr><td><code>sence.stepTime</code></td><td>str</td><td>步长（毫秒），"1000" = 1 秒一帧</td></tr>
+<tr><td><code>sensor</code></td><td>obj</td><td>传感器字典，键 <code>sensor01/sensor02…</code></td></tr>
+<tr><td><code>target</code></td><td>obj</td><td>目标字典，键 <code>target01…</code></td></tr>
+<tr><td><code>path</code></td><td>obj</td><td>航迹字典，键 <code>path01…</code>，与 target 一一对应（按 id）</td></tr>
+</table>
+
+<p>sensor 条目字段：<code>type</code>（activesensor / passivesensor / opticssensor / acousticsensor）、<code>id</code>、<code>name</code>、<code>position</code>（"经,纬,高"串）、<code>range</code>（探测距离 km）。target 条目：<code>type</code>（型号编码如 DJI_M300）、<code>id</code>、<code>name</code>（中文类别）、<code>position</code>（起始位置）。</p>
+
+<h3>4.2 真实示例（截取自 scene_北京城区，sensor/target/path 各 6/3/3 条，只展示前 2 条）</h3>
+<pre>{
+ "type": "simStart",
+ "sence": {
+  "projectname": "scene_北京城区",
+  "center": "116.3970000000,39.9090000000,50.0",
+  "batch": "0",
+  "startTime": "20261014090000000",
+  "endTime": "2026101409005900",
+  "stepTime": "1000"
+ },
+ "sensor": {
+  "sensor01": { "type": "activesensor",   "id": "1", "name": "探测雷达",     "position": "116.3970000000,39.9090000000,70.0", "range": 10 },
+  "sensor02": { "type": "passivesensor",  "id": "2", "name": "被动测向站-北", "position": "116.3970000000,39.9270000000,40.0", "range": 15 }
+ },
+ "target": {
+  "target01": { "type": "DJI_M300", "id": "1", "name": "无人机", "position": "116.3870000000,39.9010000000,300.0" },
+  "target02": { "type": "BGM109E",  "id": "2", "name": "巡飞弹", "position": "116.3870000000,39.8990000000,300.0" }
+ },
+ "path": {
+  "path01": { "type": "DJI_M300", "id": "1", "path": {
+     "point1": "116.3870000000,39.9010000000,300.0", "point2": "116.3870000000,39.9190000000,300.0",
+     "point3": "116.4070000000,39.9190000000,300.0", "point4": "116.4070000000,39.9010000000,300.0" } },
+  "path02": { "type": "BGM109E", "id": "2", "path": {
+     "point1": "116.3870000000,39.8990000000,300.0", "point2": "116.4070000000,39.8990000000,300.0",
+     "point3": "116.4070000000,39.9190000000,300.0" } }
+ }
+}</pre>
+
+<!-- ================================================== -->
+<h2>5. simData 通用头 + 落盘规则</h2>
+
+<p>AA01~AA05 全部是 <code>type: "simData"</code> 的消息，<b>每个时刻一条</b>。公共头字段：</p>
+
+<table>
+<tr><th>字段</th><th>含义</th><th>备注</th></tr>
+<tr><td><code>projectname</code> / <code>batch</code></td><td>想定名 / 批次号</td><td>与 simStart 一致，下游用它配对</td></tr>
+<tr><td><code>time</code></td><td>该帧时刻（Unix 秒）</td><td>逐帧递增 stepTime</td></tr>
+<tr><td><code>sensor_type</code></td><td>模态编码</td><td>"AA01"~"AA05"，见下</td></tr>
+<tr><td><code>sensor_id</code></td><td>传感器编号</td><td>AA02 不带（一帧含多站信号，见 §6）</td></tr>
+<tr><td><code>files</code></td><td>关联文件标识</td><td>图片/特征图的名字（不含路径）</td></tr>
+<tr><td><code>fileUrl / filePreviewUrl</code></td><td>文件完整路径 / 预览地址</td><td>离线模式为本机路径，联调时为上传后 URL</td></tr>
+<tr><td><code>target_number</code> / <code>target_info</code></td><td>目标数 / 目标明细数组</td><td>各模态字段不同，见下</td></tr>
+<tr><td><code>recordid</code></td><td>记录号</td><td>当前恒为 "0"</td></tr>
+</table>
+
+<div class="warn"><b>落盘规则（重要）：</b>联调前我们以文件方式交接数据。输出在
+<code>output/想定名/批次/messages/AA0x_传感器号.jsonl</code>，例如 <code>AA01_1.jsonl</code> 是 1 号主动雷达的输出。
+<b>JSON Lines 格式：文件里每一行是一条完整的 JSON 消息（一个时刻），直接按行 <code>json.loads</code> 即可</b>，不需要整文件解析。
+<code>truth/</code>（真值航迹 CSV）与 <code>tracks/</code>（各模态定位航迹 CSV）供算法对精度用。</div>
+
+<!-- ================================================== -->
+<h2>6. AA01 · 主动雷达 —— 目标探测信息</h2>
+
+<table>
+<tr><th>target_info 字段</th><th>类型</th><th>含义</th></tr>
+<tr><td><code>rcs</code></td><td>float</td><td>目标雷达截面积（m²），带随机起伏（Swerling 模型）</td></tr>
+<tr><td><code>location</code></td><td>[经,纬,高]</td><td>探测位置（加了方位/距离/高度噪声后的量测）</td></tr>
+<tr><td><code>id</code></td><td>str</td><td>目标编号（两位字符串，与 simStart 的 target id 对应）</td></tr>
+<tr><td><code>class</code></td><td>str</td><td>目标类别（中文）</td></tr>
+<tr><td><code>speed</code></td><td>[东,北,天]</td><td>速度分量 m/s</td></tr>
+</table>
+
+<h3>真实示例（AA01_1.jsonl 第一行，共 3 个目标，截取 2 个）</h3>
+<pre>{
+ "type": "simData", "projectname": "scene_北京城区", "batch": "0",
+ "time": 1791939600, "sensor_type": "AA01", "sensor_id": "1", "files": [],
+ "target_number": 3,
+ "target_info": [
+  { "rcs": 0.0523, "location": [116.38716, 39.90095, 299.117],
+    "id": "01", "class": "无人机",
+    "speed": [-4.3617, 24.7380, 0.0128] },
+  { "rcs": 0.1103, "location": [116.38721, 39.91696, 319.357],
+    "id": "02", "class": "巡飞弹",
+    "speed": [56.6808, -20.1886, -0.0329] }
+ ],
+ "recordid": "0", "fileUrl": [], "filePreviewUrl": []
+}</pre>
+
+<!-- ================================================== -->
+<h2>7. AA02 · 被动雷达 —— PDW 信号描述字 + 测向定位</h2>
+
+<p>被动站<b>自己不发射</b>，只截获目标辐射源的信号。一帧消息里 <code>signal_info</code> 是<b>所有站</b>截获的信号（用 <code>sensor_id</code> 区分是哪个站），<code>target_info</code> 是多站测向交叉定位出的目标位置（只有经纬度，无高度）。</p>
+
+<table>
+<tr><th>signal_info 字段</th><th>单位</th><th>含义</th></tr>
+<tr><td><code>sensor_id</code></td><td>-</td><td>截获该信号的测向站编号</td></tr>
+<tr><td><code>pw</code></td><td>µs</td><td>脉冲宽度</td></tr>
+<tr><td><code>pa</code></td><td>（接收功率）</td><td>信号功率（含距离衰减 + 起伏）</td></tr>
+<tr><td><code>rf</code></td><td>GHz</td><td>载频（加了测频噪声）</td></tr>
+<tr><td><code>prf</code></td><td>Hz</td><td>脉冲重复频率</td></tr>
+<tr><td><code>doa</code></td><td>°</td><td><b>到达方向角</b>（0°=正北顺时针，该站到目标的视线方位）——多站交叉定位就是靠它</td></tr>
+<tr><td><code>inner_mod / inter_mod</code></td><td>-</td><td>脉内调制（LFM 等）/ 脉间调制</td></tr>
+<tr><td><code>target_class / target_id</code></td><td>-</td><td>辐射源归属目标</td></tr>
+</table>
+
+<h3>真实示例（AA02_2.jsonl 第一行，signal_info 共 6 条，截取 2 条）</h3>
+<pre>{
+ "type": "simData", "projectname": "scene_北京城区", "batch": "0",
+ "time": 1791939600, "sensor_type": "AA02", "files": [],
+ "signal_info": [
+  { "sensor_id": "2", "pw": 9.663, "pa": 31839.26, "rf": 2.4408, "prf": 1508.79,
+    "doa": 197.47, "inner_mod": "LFM", "inter_mod": "N/A",
+    "target_class": "DJI_M300", "target_id": 1 },
+  { "sensor_id": "3", "pw": 9.930, "pa": 31778.07, "rf": 2.4443, "prf": 1497.13,
+    "doa": 291.27, "inner_mod": "LFM", "inter_mod": "N/A",
+    "target_class": "DJI_M300", "target_id": 1 }
+ ],
+ "target_number": 1,
+ "target_info": [ { "location": [116.38695, 39.90114], "id": 1, "class": "DJI_M300" } ],
+ "recordid": "0", "fileUrl": [], "filePreviewUrl": []
+}</pre>
+
+<!-- ================================================== -->
+<h2>8. AA03 · 光学 —— 图像坐标 + 检测框 + 图片</h2>
+
+<p>光学是<b>成像传感器</b>：输出的是目标在<b>图像里</b>的像素位置，不是经纬度。只在目标成像可检出的帧输出。</p>
+
+<table>
+<tr><th>target_info 字段</th><th>类型</th><th>含义</th></tr>
+<tr><td><code>location</code></td><td>[x_px, y_px]</td><td>目标中心像素坐标（原点左上）</td></tr>
+<tr><td><code>direction</code></td><td>[pitch, yaw]</td><td>目标相对相机的姿态角（弧度）</td></tr>
+<tr><td><code>bbox</code></td><td>[x1,y1,x2,y2]</td><td>目标检测框（像素）——给算法做检测/识别用</td></tr>
+<tr><td><code>width_px / height_px</code></td><td>float</td><td>框的宽高（px），反映目标成像大小</td></tr>
+<tr><td><code>range_m</code></td><td>float</td><td>目标到相机实际距离（m）</td></tr>
+<tr><td><code>prob</code></td><td>float</td><td>检出置信度（按像素大小/距离算的检测概率）</td></tr>
+<tr><td><code>files / fileUrl</code></td><td>-</td><td>该帧图像标识与路径（<code>features/AA03_传感器号/</code> 下的 PNG）</td></tr>
+</table>
+
+<h3>真实示例（AA03_5.jsonl 第一行）</h3>
+<pre>{
+ "type": "simData", "projectname": "scene_北京城区", "batch": "0",
+ "time": 1791939600, "sensor_type": "AA03", "sensor_id": "5",
+ "files": ["2026101409000000_AA03_5_T2"],
+ "target_number": 1,
+ "target_info": [
+  { "location": [960.09, 540.66], "id": 2, "class": "BGM109E",
+    "direction": [-1.1e-15, -6.3e-15],
+    "bbox": [936.68, 534.81, 983.50, 546.51],
+    "width_px": 46.82, "height_px": 11.71,
+    "range_m": 1251.86, "prob": 0.8579 }
+ ],
+ "recordid": "0",
+ "fileUrl": ["F:\\sim_gen\\output\\scene_北京城区\\0\\features\\AA03_5\\2026101409000000_AA03_5_T2.png"],
+ "filePreviewUrl": [""]
+}</pre>
+
+<!-- ================================================== -->
+<h2>9. AA04 · 声学 —— 目标位置 + 声学特征图</h2>
+
+<table>
+<tr><th>target_info 字段</th><th>含义</th></tr>
+<tr><td><code>location</code></td><td>[经,纬,高] 估计位置（阵列定位 + 噪声）</td></tr>
+<tr><td><code>direction</code></td><td>[pitch°, yaw°] 目标相对阵列的来向角（度）</td></tr>
+<tr><td><code>fileUrl</code></td><td>该帧梅尔频谱图 PNG（<code>features/AA04_传感器号/</code>），给声学识别算法用</td></tr>
+</table>
+
+<h3>真实示例（AA04_6.jsonl 第一行，共 2 目标，截取 1 条）</h3>
+<pre>{
+ "type": "simData", "projectname": "scene_北京城区", "batch": "0",
+ "time": 1791939600, "sensor_type": "AA04", "sensor_id": "6",
+ "files": ["2026101409000000_AA04_6"],
+ "target_number": 2,
+ "target_info": [
+  { "location": [116.38495, 39.91637, 483.20], "id": 2, "class": "BGM109E",
+    "direction": [8.14, 314.30] }
+ ],
+ "recordid": "0",
+ "fileUrl": ["F:\\sim_gen\\output\\scene_北京城区\\0\\features\\AA04_6\\2026101409000000_AA04_梅尔图.png"],
+ "filePreviewUrl": []
+}</pre>
+
+<!-- ================================================== -->
+<h2>10. AA00 / AA05 · 多源融合结果</h2>
+
+<div class="warn"><b>两种编码口径：</b>《8.14 文档》把多源融合编为 <code>AA05</code>，拓尔思 v5 格式编为 <code>AA00</code>——两者是同一份内容。我们生成时统一走 <code>build_fusion(...)</code>，用参数切换编码，<b>联调前先和对接方确认用哪个</b>。落盘文件固定叫 <code>AA00_fusion.jsonl</code>。</div>
+
+<table>
+<tr><th>target_info 字段</th><th>含义</th></tr>
+<tr><td><code>type / class</code></td><td>目标类别（中文 / 型号编码）</td></tr>
+<tr><td><code>id</code></td><td>目标编号</td></tr>
+<tr><td><code>location</code></td><td>[经,纬,高] 融合后位置</td></tr>
+<tr><td><code>speed</code></td><td>[东,北,天,0.0]，第 4 位预留</td></tr>
+<tr><td><code>acceleration</code></td><td>[东,北,天] 加速度 m/s²</td></tr>
+<tr><td><code>threat_value / threat_grade</code></td><td>威胁度（0~1）/ 威胁等级（低/中/高威胁）——可视化态势用</td></tr>
+<tr><td><code>function</code></td><td>目标功能属性（侦察/进攻等）</td></tr>
+<tr><td><code>features</code></td><td>该目标特征图目录</td></tr>
+<tr><td><code>trajectory / location_pred</code></td><td>历史轨迹点 / 预测位置（AA05 口径必填）</td></tr>
+<tr><td>顶层 <code>sensor_list</code></td><td>本帧融合参考了哪些传感器（"AA01-1" = AA01 的 1 号）</td></tr>
+</table>
+
+<h3>真实示例（AA00_fusion.jsonl 第一行，共 4 目标，截取 2 条）</h3>
+<pre>{
+ "type": "simData", "projectname": "scene_北京城区", "batch": "0",
+ "time": 1791939600, "sensor_type": "AA00",
+ "sensor_list": ["AA01-1","AA02-2","AA02-3","AA02-4","AA03-5","AA04-6","AA02-7","AA02-8","AA02-9","AA01-10"],
+ "sensor_group_id": 1,
+ "target_number": 4,
+ "target_info": [
+  { "type": "无人机", "class": "DJI_M300", "id": 1,
+    "location": [116.387, 39.901, 300.0],
+    "speed": [-4.5376, 24.5825, -0.0004, 0.0],
+    "acceleration": [0.0587, 0.0107, -1.1e-05],
+    "threat_value": 0.45, "threat_grade": "低威胁",
+    "function": "侦察", "features": "./output/features/DJI_M300" },
+  { "type": "巡飞弹", "class": "BGM109E", "id": 2,
+    "location": [116.387, 39.917, 300.0],
+    "speed": [56.5051, -20.1786, 0.0041, 0.0],
+    "acceleration": [-0.1044, -0.2878, -0.0001],
+    "threat_value": 0.89, "threat_grade": "高威胁",
+    "function": "进攻", "features": "./output/features/BGM109E" }
+ ],
+ "recordid": "0"
+}</pre>
+
+<!-- ================================================== -->
+<h2>11. simData · 仿真结束（70004）</h2>
+
+<p>与 §5 相同结构，附加 <code>"endFlag": true</code>，并带 <code>databaseName / tableName / startTime / endTime / totalNum</code>（通知下游本轮共产出了多少条什么表的数据，供其批量拉取）。下游收到 endFlag 才算本轮交付完成。</p>
+
+<!-- ================================================== -->
+<h2>12. 必填字段校验表（自检依据）</h2>
+
+<p>我们每轮仿真跑完会自动逐条校验（<code>logs/validate_report.json</code>），规则与下表一致。算法/可视化同学如果发现消息缺字段，先对这张表。</p>
+
+<table>
+<tr><th>消息</th><th>顶层必填</th><th>target_info 内必填</th></tr>
+<tr><td>simStart</td><td>type, sence, sensor, target, path</td><td>—</td></tr>
+<tr><td>AA01</td><td>type, projectname, batch, time, sensor_type, sensor_id, target_number, target_info, recordid</td><td>rcs, location, id, class, speed</td></tr>
+<tr><td>AA02</td><td>…, signal_info, target_number, target_info, recordid</td><td>location, id, class</td></tr>
+<tr><td>AA03</td><td>…, sensor_id, files, target_number, target_info, recordid</td><td>location, id, class, direction</td></tr>
+<tr><td>AA04</td><td>…, sensor_id, target_number, target_info, recordid</td><td>location, id, class</td></tr>
+<tr><td>AA00</td><td>…, sensor_list, target_number, target_info</td><td>class, id, location, speed, threat_value, threat_grade</td></tr>
+<tr><td>AA05</td><td>同 AA00</td><td>class, id, location, location_pred, threat</td></tr>
+</table>
+
+<!-- ================================================== -->
+<h2>13. 对接怎么开始（三步）</h2>
+
+<div class="tip">
+<b>算法同学：</b>① 拿到 <code>sim_gen_代码.zip</code> 解压 → ② 读 <code>示例报文/</code> 下的 jsonl（就 5 个文件，每行一个时刻）→ ③ 按本文 §6~§9 的字段表写解析，先用 <code>truth/</code> 真值航迹核对解析对不对。<br><br>
+<b>可视化同学：</b>只需要 <b>AA00（或 AA05）</b>一个文件：每行的 <code>target_info</code> 就是"此刻每个目标在哪、多快、什么威胁等级"，直接画态势；<code>threat_grade</code> 决定图标颜色。<br><br>
+<b>联调切换：</b>文件模式验证通过后，把对接点从 jsonl 文件换成 MQTT 订阅（主题号见 §3），消息体一个字都不用改——这是"零转换"设计。
+</div>
+
+<p class="muted">文档生成：2026-10-25 ｜ 依据源码 simgen/messages.py + generator.py ｜ 示例数据为真实运行输出，可复现（运行想定 scene_北京城区 即得）。</p>
+
+</body>
+</html>

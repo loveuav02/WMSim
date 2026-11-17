@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>物理世界 · UE 全景俯视</title>
+<link rel="stylesheet" href="/web/assets/physical.css?v=20261117-white-model">
+</head>
+<body>
+<main class="offline-stage" id="stage" aria-label="物理世界 UE 场景全景俯视图">
+  <div class="scene-backdrop" aria-hidden="true"></div>
+  <div id="scene_viewport" class="scene-viewport">
+    <img id="scene_image" class="scene-image" draggable="false" src="/web/physical/beijing-tiananmen-10km.jpg?v=20261113-loaded-square" alt="北京天安门周边10 km × 10 km UE 场景全景俯视图">
+  </div>
+  <div class="scene-caption">
+    <h1>物理世界 · <span id="scene_name">北京 · 天安门 10 km × 10 km</span></h1>
+  </div>
+  <label class="scene-picker" aria-label="切换物理场景">
+    <select id="scene_select">
+      <option value="tiananmen">北京 · 天安门</option>
+      <option value="beihang">北京 · 北航海淀校区</option>
+    </select>
+  </label>
+  <div class="zoom-controls" aria-label="图像缩放">
+    <button id="zoom_out" type="button" title="缩小" aria-label="缩小">−</button>
+    <button id="zoom_reset" type="button" title="恢复完整视图">复位</button>
+    <button id="zoom_in" type="button" title="放大" aria-label="放大">＋</button>
+  </div>
+  <button id="fullscreen" class="fullscreen-button" aria-label="全屏查看">全屏</button>
+</main>
+<script src="/web/assets/physical.js?v=20261117-white-model"></script>
+</body>
+</html>

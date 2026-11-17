@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>北京 UE 光学第一视角</title>
+<link rel="stylesheet" href="/web/assets/theme.css">
+<link rel="stylesheet" href="/web/assets/ue_optics.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>北京 UE 光学第一视角</h1>
+    <p>光学传感器自动跟踪四旋翼无人机</p>
+  </div>
+  <div class="actions">
+    <span id="state_badge" class="state starting">正在连接</span>
+    <a class="button" href="/ue-overview">◎ 场景俯视</a>
+    <a class="button" href="/">← 返回想定编辑</a>
+    <button id="stop_btn" class="danger" type="button">停止 UE</button>
+  </div>
+</header>
+
+<main>
+  <section class="summary">
+    <div><span>城市</span><b id="city">北京</b></div>
+    <div><span>当前想定</span><b id="project">--</b></div>
+    <div><span>光学站</span><b id="sensor_count">--</b></div>
+    <div><span>四旋翼</span><b id="target_count">--</b></div>
+    <div class="truth"><span>融合光学源</span><b>真值模拟</b><small>UE 画面仅用于实时显示</small></div>
+  </section>
+
+  <section id="notice" class="notice">
+    <span class="spinner"></span>
+    <div><b>正在启动 UE 北京场景</b><p>首次启动和 Cesium 地形加载可能需要几分钟。</p></div>
+  </section>
+
+  <section id="sensor_grid" class="sensor-grid"></section>
+
+  <details id="log_panel" class="log-panel">
+    <summary>运行日志</summary>
+    <pre id="runtime_log">等待运行信息…</pre>
+  </details>
+</main>
+
+<script src="/web/assets/ue_optics.js"></script>
+</body>
+</html>

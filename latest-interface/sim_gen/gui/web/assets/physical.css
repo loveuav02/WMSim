@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#07131f}
+body{font:14px var(--font-ui,system-ui,sans-serif);color:#e3edf5}
+.offline-stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:#07131f}
+.scene-backdrop{position:absolute;inset:-5%;background:url('/web/physical/beijing-tiananmen-10km.jpg?v=20261113-loaded-square') center/cover no-repeat;filter:blur(24px) brightness(.42);transform:scale(1.06)}
+.scene-backdrop:after{content:"";position:absolute;inset:0;background:#07131f66}
+.scene-viewport{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:default}
+.scene-viewport.is-pannable{cursor:grab}
+.scene-viewport.is-dragging{cursor:grabbing}
+.scene-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block;user-select:none;will-change:transform,opacity;transition:opacity .18s ease,transform .16s ease-out}
+.scene-image.is-switching{opacity:.18}
+.scene-viewport.is-dragging .scene-image{transition:opacity .18s ease}
+.scene-caption{position:absolute;z-index:4;top:24px;left:28px;max-width:calc(100% - 56px);padding:12px 16px;border-radius:6px;background:#081a2bd9;border:1px solid #607f9c66;color:#dbe8f2;box-shadow:0 6px 22px #06111d66}
+.scene-caption h1{margin:0;color:#e4eef6;font-size:18px;font-weight:600}
+.scene-picker{position:absolute;z-index:5;top:24px;right:26px}
+.scene-picker select{border:1px solid #6a8aa7;background:#0a2034e8;color:#d9e8f4;border-radius:6px;padding:10px 36px 10px 13px;font:inherit;cursor:pointer}
+.zoom-controls button,.fullscreen-button{border:1px solid transparent;background:#102a40;color:#cfe0ed;border-radius:5px;padding:8px 11px;font:inherit;white-space:nowrap;cursor:pointer}
+.zoom-controls button:hover,.fullscreen-button:hover{background:#1a4667;color:#fff}
+.zoom-controls{position:absolute;z-index:5;right:104px;bottom:24px;display:flex;gap:3px;padding:3px;border:1px solid #607f9c66;border-radius:7px;background:#081a2be8}
+.zoom-controls button{min-width:34px;padding:6px 9px}
+.fullscreen-button{position:absolute;z-index:5;right:26px;bottom:24px;border-color:#6a8aa7;background:#0a2034dd;padding:9px 16px}
+.offline-stage:fullscreen .scene-caption{top:30px;left:34px;max-width:calc(100% - 68px)}
+.offline-stage:fullscreen .scene-picker{top:30px;right:34px}
+.offline-stage:fullscreen .fullscreen-button{bottom:30px;right:34px}
+.offline-stage:fullscreen .zoom-controls{bottom:30px;right:112px}
+@media(max-width:900px){.zoom-controls{right:92px;bottom:14px}.fullscreen-button{right:14px;bottom:14px}.offline-stage:fullscreen .zoom-controls{right:104px;bottom:20px}.offline-stage:fullscreen .fullscreen-button{right:20px;bottom:20px}}
+@media(max-width:600px){.scene-caption{top:14px;left:14px;max-width:calc(100% - 28px);padding:10px 12px}.scene-caption h1{font-size:15px}.scene-picker{top:66px;right:14px}.scene-picker select{max-width:calc(100vw - 28px)}.zoom-controls button{padding:5px 7px}.fullscreen-button{padding:7px 12px}}

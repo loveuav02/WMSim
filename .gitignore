@@ -1,0 +1,30 @@
+# Generated output and local verification artifacts
+work/
+outputs/
+latest-interface/sim_gen/output/
+latest-interface/sim_gen/gui/static/tilecache/
+latest-interface/sim_gen/configs/_ue_gui_*.yaml
+
+# Python caches and local logs
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.log
+*.tmp
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
+*.lnk
+Thumbs.db
+.DS_Store
+
+# Local accounts and database configuration
+latest-interface/sim_gen/gui/db.json
+latest-interface/sim_gen/gui/data/users.db
+latest-interface/sim_gen/gui/sensor_library_user.json
+latest-interface/sim_gen/gui/target_library_user.json
+*.sqlite
+*.sqlite3
+*.db

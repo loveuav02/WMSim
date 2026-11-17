@@ -1,0 +1,57 @@
+{
+  "captured_at": "2026-11-16T19:26:44.914317+08:00",
+  "source": "UE4 / AirSim SceneOverview; unmodified scene capture",
+  "map": "/Game/Maps/BeihangCampus5km",
+  "center": {
+    "longitude": 116.3441426,
+    "latitude": 39.9817256,
+    "reference_altitude_m": 50.0
+  },
+  "width_m": 5000.0,
+  "height_m": 5000.0,
+  "projection": "orthographic",
+  "resolution": [
+    3072,
+    3072
+  ],
+  "north_up": true,
+  "stable_loading_seconds": 30.017872700002044,
+  "rendering": {
+    "dynamic_shadows": false,
+    "ambient_occlusion": false,
+    "reason": "Avoid UE4 orthographic shadow artifacts."
+  },
+  "load_status": {
+    "ready": true,
+    "tick_seconds": 17397185.138,
+    "raster_failures": 0,
+    "camera_cm": [
+      0.0,
+      0.0,
+      100000.0
+    ],
+    "layers": [
+      {
+        "name": "BeijingCesiumOSMBuildings",
+        "progress": 100.0,
+        "rendered": 17,
+        "raster_missing": 0,
+        "raster_pending": 0,
+        "raster_failed": 0
+      },
+      {
+        "name": "BeijingCesiumWorldTerrain",
+        "progress": 100.0,
+        "rendered": 1987,
+        "raster_missing": 0,
+        "raster_pending": 0,
+        "raster_failed": 0
+      }
+    ]
+  },
+  "image_checks": {
+    "blue_fraction": 0.0070667266845703125,
+    "largest_blue_component_fraction": 0.0002433988783094618
+  },
+  "visual_review_required": true
+}

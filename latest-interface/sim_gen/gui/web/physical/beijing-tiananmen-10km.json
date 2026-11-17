@@ -1,0 +1,59 @@
+{
+  "captured_at": "2026-11-13T16:39:46.860155+08:00",
+  "source": "UE4 / AirSim SceneOverview; unmodified scene capture",
+  "center": {
+    "longitude": 116.397,
+    "latitude": 39.909,
+    "reference_altitude_m": 50
+  },
+  "width_m": 10000,
+  "height_m": 10000,
+  "projection": "orthographic",
+  "resolution": [
+    3072,
+    3072
+  ],
+  "north_up": true,
+  "stable_loading_seconds": 30.125,
+  "load_status": {
+    "ready": true,
+    "tick_seconds": 17127929.061,
+    "raster_failures": 0,
+    "camera_cm": [
+      0.0,
+      0.0,
+      100000.0
+    ],
+    "layers": [
+      {
+        "name": "BeijingCesiumOSMBuildings",
+        "progress": 100.0,
+        "rendered": 25,
+        "raster_missing": 0,
+        "raster_pending": 0,
+        "raster_failed": 0
+      },
+      {
+        "name": "BeijingCesiumWorldTerrain",
+        "progress": 100.0,
+        "rendered": 2306,
+        "raster_missing": 0,
+        "raster_pending": 0,
+        "raster_failed": 0
+      }
+    ]
+  },
+  "image_checks": {
+    "blue_fraction": 0.010646078321668837,
+    "largest_blue_component_fraction": 0.00029404958089192707
+  },
+  "visual_review_required": false,
+  "visual_review": "Accepted by user after inspecting the captured image.",
+  "rendering": {
+    "dynamic_shadows": false,
+    "ambient_occlusion": false,
+    "reason": "Avoid UE4 orthographic shadow artifacts."
+  },
+  "published_image": "beijing-tiananmen-10km.jpg",
+  "sha256": "d57a6cd0a3334240a817d2f4e74d0c61170e9036fc753d059807bb184dfcc668"
+}
