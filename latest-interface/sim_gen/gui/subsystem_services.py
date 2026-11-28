@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -77,8 +78,8 @@ def _ue_scene_only(obj: dict):
     kept = [target for target in targets if _ue_quadrotor_target(target)]
     omitted = [target.get("id") for target in targets if not _ue_quadrotor_target(target)]
     scene["targets"] = kept
-    scene["sensors"] = [sensor for sensor in scene.get("sensors") or []
-                        if sensor.get("kind") == "optical"]
+    # 保留全部传感器: 俯视图叠加层标注所有站的位置, UE 只为光电站建实时画面。
+    scene["sensors"] = list(scene.get("sensors") or [])
     ids = {str(target.get("id")) for target in kept}
     for sensor in scene.get("sensors") or []:
         if sensor.get("kind") == "optical" and str(sensor.get("track_id")) not in ids:
@@ -313,11 +314,19 @@ def _ue_sensor_status_stubs(scene: dict) -> list[dict]:
     return stubs
 
 
-def _ue_write_overview_zoom(zoom_steps: int) -> None:
+def _ue_write_overview_zoom(zoom_steps: int, pan_east_m: float = 0.0,
+                            pan_north_m: float = 0.0, view_yaw_deg: float = 0.0,
+                            view_tilt_deg: float = 0.0) -> None:
+    """上帝视角控制: 缩放档位 + WASD 平移(米) + Q/E 旋转(°) + Z/C 俯仰(°)。"""
     os.makedirs(UE_GUI_ROOT, exist_ok=True)
     temp = UE_GUI_OVERVIEW_CONTROL + ".tmp"
     with open(temp, "w", encoding="utf-8") as handle:
-        json.dump({"zoom_steps": int(zoom_steps), "updated_at": time.time()}, handle)
+        json.dump({"zoom_steps": int(zoom_steps),
+                   "pan_east_m": round(float(pan_east_m), 1),
+                   "pan_north_m": round(float(pan_north_m), 1),
+                   "view_yaw_deg": round(float(view_yaw_deg), 1),
+                   "view_tilt_deg": round(float(view_tilt_deg), 1),
+                   "updated_at": time.time()}, handle)
     os.replace(temp, UE_GUI_OVERVIEW_CONTROL)
 
 
@@ -334,15 +343,63 @@ def _ue_zoom_overview(obj: dict) -> dict:
         return {"ok": True}
     delta = max(-6, min(6, delta))
     with UE_RUNTIME_LOCK:
+        pan_e, pan_n = 0.0, 0.0
+        yaw_deg, tilt_deg = 0.0, 0.0
         try:
             with open(UE_GUI_OVERVIEW_CONTROL, "r", encoding="utf-8") as handle:
                 control = json.load(handle)
             current = int(control.get("zoom_steps", 0))
+            pan_e = float(control.get("pan_east_m", 0.0) or 0.0)
+            pan_n = float(control.get("pan_north_m", 0.0) or 0.0)
+            yaw_deg = float(control.get("view_yaw_deg", 0.0) or 0.0)
+            tilt_deg = float(control.get("view_tilt_deg", 0.0) or 0.0)
         except (FileNotFoundError, json.JSONDecodeError, OSError, TypeError, ValueError):
             current = 0
         zoom_steps = max(-12, min(12, current + delta))
-        _ue_write_overview_zoom(zoom_steps)
+        _ue_write_overview_zoom(zoom_steps, pan_e, pan_n, yaw_deg, tilt_deg)
     return {"ok": True, "zoom_steps": zoom_steps}
+
+
+def _ue_overview_pan(obj: dict) -> dict:
+    """上帝视角相机控制: 米级平移(WASD) / 旋转(Q,E) / 俯仰(Z,C); reset 复位姿态保留缩放。"""
+    def _delta(key: str) -> float:
+        try:
+            value = float(obj.get(key) or 0.0)
+            return value if math.isfinite(value) else 0.0
+        except (TypeError, ValueError, OverflowError):
+            return 0.0
+
+    reset = bool(obj.get("reset"))
+    de, dn = _delta("de"), _delta("dn")
+    dyaw, dtilt = _delta("dyaw"), _delta("dtilt")
+    bound = 3000.0
+    with UE_RUNTIME_LOCK:
+        zoom_steps, pan_e, pan_n = 0, 0.0, 0.0
+        yaw_deg, tilt_deg = 0.0, 0.0
+        try:
+            with open(UE_GUI_OVERVIEW_CONTROL, "r", encoding="utf-8") as handle:
+                control = json.load(handle)
+            zoom_steps = int(control.get("zoom_steps", 0) or 0)
+            pan_e = float(control.get("pan_east_m", 0.0) or 0.0)
+            pan_n = float(control.get("pan_north_m", 0.0) or 0.0)
+            yaw_deg = float(control.get("view_yaw_deg", 0.0) or 0.0)
+            tilt_deg = float(control.get("view_tilt_deg", 0.0) or 0.0)
+        except (FileNotFoundError, json.JSONDecodeError, OSError, TypeError, ValueError):
+            pass
+        if reset:
+            pan_e, pan_n = 0.0, 0.0
+            yaw_deg, tilt_deg = 0.0, 0.0
+        else:
+            pan_e += de
+            pan_n += dn
+            yaw_deg = (yaw_deg + dyaw + 180.0) % 360.0 - 180.0
+            tilt_deg = max(0.0, min(60.0, tilt_deg + dtilt))
+        pan_e = max(-bound, min(bound, pan_e))
+        pan_n = max(-bound, min(bound, pan_n))
+        _ue_write_overview_zoom(zoom_steps, pan_e, pan_n, yaw_deg, tilt_deg)
+    return {"ok": True, "zoom_steps": zoom_steps,
+            "pan_east_m": pan_e, "pan_north_m": pan_n,
+            "view_yaw_deg": yaw_deg, "view_tilt_deg": tilt_deg}
 
 
 def _ue_stop_runtime(wait_s: float = 30.0) -> dict:
@@ -762,3 +819,122 @@ def _situation_cesium(scene_name: str | None = None) -> dict:
                             "mean_conf": t.get("mean_conf"),
                             "threat_mean": t.get("threat_mean")}
                         for k, t in (ev.get("targets") or {}).items()}}
+
+
+PURSUIT_SCRIPT = os.path.abspath(os.path.join(ROOT, "..", "..", "cooperative_pursuit", "pursuit.py"))
+
+
+def _pursuit_result_path(active: dict) -> str | None:
+    sim_dir = active.get("sim_dir")
+    if not sim_dir:
+        return None
+    sim_dir = os.path.abspath(sim_dir)
+    output_dir = os.path.abspath(os.path.join(sim_dir, "pursuit"))
+    if not output_dir.startswith(sim_dir + os.sep):
+        return None
+    return os.path.join(output_dir, "interceptor_trajectories.json")
+
+
+def _pursuit_detection_path(messages_dir: str) -> str | None:
+    for prefix in ("AA00", "AA01", "AA02", "AA04", "AA05"):
+        candidates = sorted(Path(messages_dir).glob(prefix + "*.jsonl"))
+        if candidates:
+            return str(candidates[0])
+    return None
+
+
+def _situation_pursuit() -> dict:
+    active = _get_active_situation()
+    if not active:
+        return {"ok": False, "msg": "尚未选择活动想定，请先在感知世界保存想定。"}
+    result_path = _pursuit_result_path(active)
+    if not result_path or not os.path.isfile(result_path):
+        return {"ok": True, "available": False, "scene_name": active.get("name")}
+    try:
+        metadata_path = os.path.join(os.path.dirname(result_path), "run_metadata.json")
+        with open(metadata_path, "r", encoding="utf-8") as handle:
+            metadata = json.load(handle)
+        scene_path = str(active.get("scene_json") or "")
+        detection_path = _pursuit_detection_path(
+            os.path.join(str(active.get("sim_dir") or ""), "messages"))
+        if not scene_path or not detection_path:
+            return {"ok": True, "available": False, "scene_name": active.get("name")}
+        files = {
+            "scene": (scene_path, "scene"),
+            "detections": (detection_path, "detections"),
+            "algorithm": (PURSUIT_SCRIPT, "algorithm"),
+        }
+        for path, key in files.values():
+            stat = os.stat(path)
+            recorded = metadata.get(key) or {}
+            if (os.path.abspath(path) != recorded.get("path")
+                    or stat.st_size != recorded.get("size")
+                    or stat.st_mtime_ns != recorded.get("mtime_ns")):
+                return {"ok": True, "available": False, "scene_name": active.get("name")}
+        if metadata.get("scene_name") != active.get("name"):
+            return {"ok": True, "available": False, "scene_name": active.get("name")}
+        with open(result_path, "r", encoding="utf-8") as handle:
+            result = json.load(handle)
+    except Exception as exc:
+        if isinstance(exc, FileNotFoundError):
+            return {"ok": True, "available": False, "scene_name": active.get("name")}
+        return {"ok": False, "msg": f"围捕推演结果读取失败：{exc}"}
+    return {"ok": True, "available": True, "scene_name": active.get("name"),
+            "detections_source": os.path.basename(detection_path), **result}
+
+
+def _run_situation_pursuit(target_id: int | None = None) -> dict:
+    """Run the cooperative-pursuit model against this scenario's fused detections."""
+    active = _get_active_situation()
+    if not active:
+        return {"ok": False, "msg": "尚未选择活动想定，请先在感知世界保存并运行想定。"}
+    sim_dir = os.path.abspath(str(active.get("sim_dir") or ""))
+    scene_json = os.path.abspath(str(active.get("scene_json") or ""))
+    messages_dir = os.path.join(sim_dir, "messages")
+    if not os.path.isfile(scene_json):
+        return {"ok": False, "msg": "当前想定配置不存在，请先保存或运行想定。"}
+    if not os.path.isdir(messages_dir):
+        return {"ok": False, "msg": "当前想定没有检测报文，请先运行数据生成与态势融合。"}
+    if not os.path.isfile(PURSUIT_SCRIPT):
+        return {"ok": False, "msg": "围捕算法文件未安装到项目 cooperative_pursuit/pursuit.py。"}
+
+    detections_path = _pursuit_detection_path(messages_dir)
+    if not detections_path:
+        return {"ok": False, "msg": "当前想定缺少可用于围捕的融合/雷达/声学三维检测报文。"}
+
+    output_dir = os.path.join(sim_dir, "pursuit")
+    command = [_fusion_pyexe(), PURSUIT_SCRIPT,
+               "--detections", detections_path,
+               "--scene", scene_json,
+               "--out", output_dir]
+    if target_id is not None:
+        command.extend(["--target-id", str(int(target_id))])
+    try:
+        process = subprocess.run(
+            command, cwd=os.path.dirname(os.path.dirname(PURSUIT_SCRIPT)),
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=180, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "msg": "围捕算法计算超时，请缩短想定时长后重试。"}
+    except Exception as exc:
+        return {"ok": False, "msg": f"围捕算法启动失败：{exc}"}
+    if process.returncode != 0:
+        detail = "\n".join((process.stderr or process.stdout or "").splitlines()[-8:])
+        return {"ok": False, "msg": "围捕推演失败：" + (detail or "算法未返回结果")}
+    result_path = _pursuit_result_path(active)
+    os.makedirs(os.path.dirname(result_path), exist_ok=True)
+    metadata = {"scene_name": active.get("name")}
+    for path, key in ((scene_json, "scene"), (detections_path, "detections"),
+                      (PURSUIT_SCRIPT, "algorithm")):
+        stat = os.stat(path)
+        metadata[key] = {"path": os.path.abspath(path), "size": stat.st_size,
+                         "mtime_ns": stat.st_mtime_ns}
+    metadata_path = os.path.join(os.path.dirname(result_path), "run_metadata.json")
+    temporary_metadata_path = metadata_path + ".tmp"
+    with open(temporary_metadata_path, "w", encoding="utf-8") as handle:
+        json.dump(metadata, handle, ensure_ascii=False, indent=2)
+    os.replace(temporary_metadata_path, metadata_path)
+    result = _situation_pursuit()
+    if not result.get("ok") or not result.get("available"):
+        return {"ok": False, "msg": "围捕算法已结束，但没有生成可读取的轨迹文件。"}
+    return result

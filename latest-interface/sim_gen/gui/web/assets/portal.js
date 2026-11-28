@@ -5,16 +5,14 @@ function notifyDecisionFrame(message){
   if(frame?.hasAttribute('src')) frame.contentWindow?.postMessage(message,location.origin);
 }
 function showDecisionMode(mode){
-  if(!['situation','evaluation'].includes(mode)) mode='situation';
+  /* 11-18 调整：算法评估挪到感知世界页签，决策世界只保留态势可视化 */
+  if(mode!=='situation') mode='situation';
   decisionMode=mode;
-  for(const name of ['situation','evaluation']){
-    const selected=name===mode;
-    document.getElementById('decision-'+name).hidden=!selected;
-    document.getElementById('decision-'+name+'-tab').setAttribute('aria-selected',String(selected));
-  }
-  const frame=document.getElementById(mode==='situation'?'decision_situation_frame':'decision_evaluation_frame');
+  document.getElementById('decision-situation').hidden=false;
+  document.getElementById('decision-situation-tab').setAttribute('aria-selected','true');
+  const frame=document.getElementById('decision_situation_frame');
   if(!frame.hasAttribute('src')) frame.src=frame.dataset.src;
-  if(mode==='situation') frame.contentWindow?.postMessage({type:'world-visible'},location.origin);
+  frame.contentWindow?.postMessage({type:'world-visible'},location.origin);
 }
 function showWorld(name, updateUrl = true) {
   if (!worldNames.includes(name)) name = 'physical';
@@ -51,8 +49,6 @@ window.addEventListener('message', event => {
   }
   if (event.data?.type === 'generation-complete') {
     notifyDecisionFrame({type:'generation-complete',sceneName:event.data.sceneName});
-    const evaluation=document.getElementById('decision_evaluation_frame');
-    if(evaluation?.hasAttribute('src')) evaluation.src=evaluation.dataset.src+'?t='+Date.now();
   }
 });
 (async () => {

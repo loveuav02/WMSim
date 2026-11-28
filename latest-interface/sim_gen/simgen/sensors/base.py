@@ -172,7 +172,8 @@ class SensorModel:
         sigma_u = sc * max(s_rg, rg_s * math.radians(s_el))
         u = u_true + rng.normal(0.0, sigma_u)
 
-        enu = np.array([e, n, u], dtype=float)
+        # e/n 是站心视线偏移, 转场景 ENU 必须叠加站址; u 已是绝对高度不叠加
+        enu = np.array([self.enu_pos[0] + e, self.enu_pos[1] + n, u], dtype=float)
         lon, lat, alt = self.frame.enu_to_geodetic(*enu)
         return (lon, lat, alt), enu
 

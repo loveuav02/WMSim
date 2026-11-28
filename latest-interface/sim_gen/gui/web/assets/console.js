@@ -42,7 +42,7 @@ function showTab(n){
   editorTab = n;
   const panel = document.getElementById('editor_panel');
   panel.hidden = false;
-  panel.classList.toggle('library-panel', n===5);
+  panel.classList.toggle('library-panel', n===5 || n===6);
   document.getElementById('editor_title').textContent = TAB_LABELS[n];
   for(let i=0;i<TAB_COUNT;i++){
     document.getElementById('tab'+i).classList.toggle('active', i===n);
@@ -51,6 +51,13 @@ function showTab(n){
   }
   document.querySelector('.editor-content').scrollTop = 0;
   if(n === 5) renderLibrary();
+  if(n === 6) ensureEvalFrame();
+}
+function ensureEvalFrame(force){
+  /* 算法评估报表懒加载；force=true 时带时间戳强制刷新 */
+  const frame = document.getElementById('eval_frame');
+  if(!frame) return;
+  if(force || !frame.hasAttribute('src')) frame.src = frame.dataset.src + (force ? '?t=' + Date.now() : '');
 }
 function toggleEditor(n){
   if(editorTab===n) closeEditorPanel();
@@ -100,29 +107,29 @@ async function toggleMapFullscreen(){
 const UI_MODES = {
   police: {
     title: '低空融合探测系统 · 预案编成',
-    tabs: ['预案信息', '设备布设', '目标与威胁', '算法配置', '预案下发', '库管理'],
+    tabs: ['预案信息', '设备布设', '目标与威胁', '算法配置', '预案下发', '库管理', '算法评估'],
     geo: '辖区信息', sim: '预案参数', hub: '指挥中心'
   },
   internal: {
     title: '低空融合探测系统 · 想定编辑',
-    tabs: ['想定信息', '传感器布设', '目标与航迹', '算法配置', '想定运行', '库管理'],
+    tabs: ['想定信息', '传感器布设', '目标与航迹', '算法配置', '想定运行', '库管理', '算法评估'],
     geo: '地理信息', sim: '仿真参数', hub: '主控中心'
   }
 };
 
-const TAB_NO = ['①', '②', '③', '④', '⑤', '⑥'];
-const TAB_COUNT = 6;
+const TAB_NO = ['①', '②', '③', '④', '⑤', '⑥', '⑦'];
+const TAB_COUNT = 7;
 let TAB_LABELS = UI_MODES.internal.tabs;
 let UI_MODE = 'internal';
 
 function relabelTabs(){
+  /* 编号跟随 DOM 顺序（库管理在最左、算法评估在最右，11-18 调整） */
   let k = 0;
-  for(let i=0;i<TAB_COUNT;i++){
-    const b = document.getElementById('tab'+i);
+  document.querySelectorAll('nav.tabs button[id^="tab"]').forEach(b => {
     /* 用计算样式判断，CSS 里隐藏的页签（比如公安版的目标页）也能被跳过 */
-    if(!b || getComputedStyle(b).display === 'none') continue;
-    b.textContent = TAB_NO[k++] + ' ' + TAB_LABELS[i];
-  }
+    if(getComputedStyle(b).display === 'none') return;
+    b.textContent = TAB_NO[k++] + ' ' + TAB_LABELS[parseInt(b.id.slice(3), 10)];
+  });
 }
 
 function applyRole(me){
@@ -1364,7 +1371,12 @@ async function doRun(){
   try{
     const rep = await post('/api/run', {name: name});
     log(rep.ok ? ("✅ 想定运行完成\n\n"+rep.tail) : ("❌ 运行出错\n"+rep.tail));
-    if(rep.ok) notifyScenario('generation-complete', rep.scene_name||name);
+    if(rep.ok){
+      notifyScenario('generation-complete', rep.scene_name||name);
+      /* 想定跑完，评估报表若已打开则自动刷新最新结果 */
+      const frame = document.getElementById('eval_frame');
+      if(frame && frame.hasAttribute('src')) frame.src = frame.dataset.src + '?t=' + Date.now();
+    }
   }catch(e){
     log("❌ 请求失败：" + e);
   }

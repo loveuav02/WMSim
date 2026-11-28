@@ -1,0 +1,221 @@
+# 由 gui/app.py 生成 —— 想定（scenario）：编辑与运行分离
+# 库表：gui/sensor_library.py（性能固定，版本 2026-10-25 公开资料版 v1）
+# 用法：python examples/demo_mock.py configs/scene_北航新主楼.yaml
+scene:
+  projectname: scene_北航新主楼
+  name: scene_北航新主楼
+  description: 北航新主楼低空演示：单架四旋翼绕新主楼群盘旋，多传感器全程探测（物理世界 UE 动图采集场景）
+  batch: '0'
+  coordinate_base: WGS84
+  data_source: sim
+  area_km: 5
+  center: [116.3459, 39.9782, 50]
+  start_time: '20261014090000000'
+  duration_s: 360
+  step_ms: 1000
+  coordinate: WGS84
+  map_provider: amap
+  command_center:
+    position: [116.3905, 39.8975]
+    comms: 专网（理想化）
+    bandwidth_mbps: 100
+    note: 仿真理想化元素，后续接时间同步
+  sensor_library_version: 2026-10-25 公开资料版 v1
+  fusion_algorithm: 加权最小二乘融合
+  targets:
+  - id: 1
+    name: 四旋翼无人机
+    model: DJI_M300
+    class_cn: 无人机
+    team: 0
+    rcs_m2: 0.05
+    rcs_sigma: 0.01
+    speed_mps: 10
+    max_accel: 1
+    start_offset_s: 0
+    emitter: {rf_ghz: 2.44, pw_us: 10, prf_hz: 1500, pa_db: 40, inner_mod: LFM, inter_mod: N/A}
+    acoustic: {spl_db: 72, spectrum_peak_hz: 130, directivity: 0.7}
+    optical:
+      size_m: [1.2, 1, 0.45]
+      rgb: [0.28, 0.3, 0.32]
+    threat: {value: 0.88, grade: 高威胁, function: 侦察}
+    waypoints:
+    - [116.3459, 39.97973, 75]
+    - [116.34752, 39.97928, 85]
+    - [116.34819, 39.9782, 70]
+    - [116.34752, 39.97712, 80]
+    - [116.3459, 39.97667, 75]
+    - [116.34428, 39.97712, 85]
+    - [116.34361, 39.9782, 70]
+    - [116.34428, 39.97928, 80]
+    - [116.3459, 39.97973, 75]
+  sensors:
+  - range_km: 5
+    fov_az_deg: 6
+    fov_el_deg: 4.5
+    sigma_az_deg: 0.05
+    sigma_el_deg: 0.05
+    sigma_range_m: 5
+    pd_max: 0.9
+    pd_min: 0.15
+    pfa: 0.0001
+    update_hz: 2
+    resolution: [1920, 1080]
+    hfov_deg: 6
+    focal_mm: 200
+    min_px: 2
+    auto_track: true
+    stream_url: rtsp://127.0.0.1:8554/optical_1
+    id: '1'
+    kind: optical
+    name: 光电跟踪仪（可见光+红外）-1
+    position: [116.3459, 39.98054, 50]
+    boresight_az_deg: 180
+    boresight_el_deg: 8
+    sensor_model: eo_tracker
+    algorithm: 背景减除运动检测
+  - range_km: 5
+    fov_az_deg: 6
+    fov_el_deg: 4.5
+    sigma_az_deg: 0.05
+    sigma_el_deg: 0.05
+    sigma_range_m: 5
+    pd_max: 0.9
+    pd_min: 0.15
+    pfa: 0.0001
+    update_hz: 2
+    resolution: [1920, 1080]
+    hfov_deg: 6
+    focal_mm: 200
+    min_px: 2
+    auto_track: true
+    stream_url: rtsp://127.0.0.1:8554/optical_1
+    id: '2'
+    kind: optical
+    name: 光电跟踪仪（可见光+红外）-2
+    position: [116.34854, 39.97703, 50]
+    boresight_az_deg: 300
+    boresight_el_deg: 8
+    sensor_model: eo_tracker
+    algorithm: 背景减除运动检测
+  - range_km: 5
+    fov_az_deg: 6
+    fov_el_deg: 4.5
+    sigma_az_deg: 0.05
+    sigma_el_deg: 0.05
+    sigma_range_m: 5
+    pd_max: 0.9
+    pd_min: 0.15
+    pfa: 0.0001
+    update_hz: 2
+    resolution: [1920, 1080]
+    hfov_deg: 6
+    focal_mm: 200
+    min_px: 2
+    auto_track: true
+    stream_url: rtsp://127.0.0.1:8554/optical_1
+    id: '3'
+    kind: optical
+    name: 光电跟踪仪（可见光+红外）-3
+    position: [116.34326, 39.97703, 50]
+    boresight_az_deg: 60
+    boresight_el_deg: 8
+    sensor_model: eo_tracker
+    algorithm: 背景减除运动检测
+  - range_km: 10
+    fov_az_deg: 360
+    fov_el_deg: 45
+    sigma_az_deg: 0.4
+    sigma_el_deg: 0.4
+    sigma_range_m: 5
+    alt_sigma_scale: 3
+    pd_max: 0.95
+    pd_min: 0.2
+    pfa: 0.0001
+    update_hz: 1
+    id: '4'
+    kind: active_radar
+    name: 近程补盲雷达（X 波段）-1
+    position: [116.3447, 39.9793, 50]
+    boresight_az_deg: 0
+    boresight_el_deg: 0
+    sensor_model: radar_near
+    algorithm: CFAR 恒虚警检测
+    mount: ground
+  - range_km: 3
+    fov_az_deg: 360
+    fov_el_deg: 90
+    sigma_az_deg: 2
+    sigma_el_deg: 2
+    sigma_range_m: 50
+    pd_max: 0.85
+    pd_min: 0.1
+    pfa: 0.0001
+    update_hz: 1
+    array_gain_db: 15
+    noise_floor_db: 30
+    atm_db_per_km: 3
+    id: '5'
+    kind: acoustic
+    name: 声学探测阵列（多麦克风阵）-1
+    position: [116.347, 39.9793, 50]
+    boresight_az_deg: 0
+    boresight_el_deg: 0
+    sensor_model: acoustic_array
+    algorithm: 梅尔频谱+CNN 分类
+    mount: ground
+  - range_km: 15
+    fov_az_deg: 360
+    fov_el_deg: 90
+    sigma_az_deg: 1
+    sigma_el_deg: 1
+    sigma_range_m: 0
+    pd_max: 0.95
+    pd_min: 0.2
+    pfa: 0.0001
+    update_hz: 1
+    id: '6'
+    kind: passive_radar
+    name: 被动测向站-北
+    position: [116.3459, 39.9815, 50]
+    boresight_az_deg: 0
+    boresight_el_deg: 0
+    sensor_model: esm_station
+    algorithm: 测向交叉定位
+  - range_km: 15
+    fov_az_deg: 360
+    fov_el_deg: 90
+    sigma_az_deg: 1
+    sigma_el_deg: 1
+    sigma_range_m: 0
+    pd_max: 0.95
+    pd_min: 0.2
+    pfa: 0.0001
+    update_hz: 1
+    id: '7'
+    kind: passive_radar
+    name: 被动测向站-东南
+    position: [116.3502, 39.9765, 50]
+    boresight_az_deg: 0
+    boresight_el_deg: 0
+    sensor_model: esm_station
+    algorithm: 测向交叉定位
+  - range_km: 15
+    fov_az_deg: 360
+    fov_el_deg: 90
+    sigma_az_deg: 1
+    sigma_el_deg: 1
+    sigma_range_m: 0
+    pd_max: 0.95
+    pd_min: 0.2
+    pfa: 0.0001
+    update_hz: 1
+    id: '8'
+    kind: passive_radar
+    name: 被动测向站-西南
+    position: [116.3416, 39.9765, 50]
+    boresight_az_deg: 0
+    boresight_el_deg: 0
+    sensor_model: esm_station
+    algorithm: 测向交叉定位
+

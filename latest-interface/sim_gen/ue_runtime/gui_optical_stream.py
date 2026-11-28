@@ -141,6 +141,10 @@ class GuiOpticalPublisher:
         self.overview_control_path = os.path.join(
             os.path.dirname(self.status_path), "overview_control.json")
         self.overview_zoom_steps = 0
+        self.overview_pan_e = 0.0
+        self.overview_pan_n = 0.0
+        self.overview_yaw_deg = 0.0
+        self.overview_tilt_deg = 0.0
         self.overview_trails: Dict[int, List[np.ndarray]] = {}
         self.overview_targets: List[Dict[str, Any]] = []
         self.overview = {
@@ -194,40 +198,72 @@ class GuiOpticalPublisher:
             })
 
     def _sync_overview_zoom(self) -> None:
-        """Apply the latest UI zoom while keeping the scene center fixed."""
+        """Apply the latest UI zoom + WASD pan + Q/E yaw + Z/C tilt."""
         try:
             with open(self.overview_control_path, "r", encoding="utf-8") as handle:
                 control = json.load(handle)
             requested = int(control.get("zoom_steps", 0))
+            pan_e = float(control.get("pan_east_m", 0.0) or 0.0)
+            pan_n = float(control.get("pan_north_m", 0.0) or 0.0)
+            yaw_deg = float(control.get("view_yaw_deg", 0.0) or 0.0)
+            tilt_deg = float(control.get("view_tilt_deg", 0.0) or 0.0)
         except (FileNotFoundError, json.JSONDecodeError, OSError, TypeError, ValueError):
-            requested = 0
+            requested, pan_e, pan_n = 0, 0.0, 0.0
+            yaw_deg, tilt_deg = 0.0, 0.0
         requested = max(OVERVIEW_MIN_ZOOM_STEPS,
                         min(OVERVIEW_MAX_ZOOM_STEPS, requested))
+        pan_e = max(-3000.0, min(3000.0, pan_e))
+        pan_n = max(-3000.0, min(3000.0, pan_n))
+        yaw_deg = (yaw_deg + 180.0) % 360.0 - 180.0
+        tilt_deg = max(0.0, min(60.0, tilt_deg))
         base_height = float(self.overview_base_geometry["height_m"])
         zoom_ratio = OVERVIEW_ZOOM_STEP ** requested
         height_m = base_height / zoom_ratio
         actual_zoom_ratio = base_height / height_m
-        if requested == self.overview_zoom_steps and math.isclose(
-                height_m, float(self.overview_geometry["height_m"]),
-                rel_tol=1e-9):
+        if (requested == self.overview_zoom_steps
+                and math.isclose(pan_e, self.overview_pan_e, abs_tol=1e-6)
+                and math.isclose(pan_n, self.overview_pan_n, abs_tol=1e-6)
+                and math.isclose(yaw_deg, self.overview_yaw_deg, abs_tol=1e-6)
+                and math.isclose(tilt_deg, self.overview_tilt_deg, abs_tol=1e-6)
+                and math.isclose(height_m, float(self.overview_geometry["height_m"]),
+                                 rel_tol=1e-9)):
             return
 
         self.overview_zoom_steps = requested
+        self.overview_pan_e, self.overview_pan_n = pan_e, pan_n
+        self.overview_yaw_deg, self.overview_tilt_deg = yaw_deg, tilt_deg
         hfov = math.radians(float(self.overview_base_geometry["hfov_deg"]))
         vfov = math.radians(float(self.overview_base_geometry["vfov_deg"]))
         self.overview_geometry.update({
             "height_m": round(height_m, 3),
             "ground_width_m": round(2.0 * height_m * math.tan(hfov / 2.0), 3),
             "ground_height_m": round(2.0 * height_m * math.tan(vfov / 2.0), 3),
+            "center_east_m": round(float(
+                self.overview_base_geometry["center_east_m"]) + pan_e, 3),
+            "center_north_m": round(float(
+                self.overview_base_geometry["center_north_m"]) + pan_n, 3),
         })
+        manual = bool(requested) or bool(pan_e) or bool(pan_n) or bool(yaw_deg) or bool(tilt_deg)
         self.overview.update({
             "height_m": self.overview_geometry["height_m"],
             "ground_width_m": self.overview_geometry["ground_width_m"],
             "ground_height_m": self.overview_geometry["ground_height_m"],
+            "center_east_m": self.overview_geometry["center_east_m"],
+            "center_north_m": self.overview_geometry["center_north_m"],
             "zoom_steps": requested,
             "zoom_percent": round(100.0 * actual_zoom_ratio, 1),
-            "fit_mode": "manual_zoom" if requested else "scenario_content",
+            "view_yaw_deg": round(yaw_deg, 1),
+            "view_tilt_deg": round(tilt_deg, 1),
+            "fit_mode": "manual_view" if manual else "scenario_content",
         })
+
+    def _cine_lock_active(self) -> bool:
+        """电影录制脚本通过控制文件声明独占俯视相机。"""
+        try:
+            with open(self.overview_control_path, "r", encoding="utf-8") as handle:
+                return bool(json.load(handle).get("cine_lock"))
+        except (FileNotFoundError, json.JSONDecodeError, OSError, ValueError):
+            return False
 
     def _status(self, state: str = "running", error: str = "") -> Dict[str, Any]:
         return {
@@ -249,8 +285,13 @@ class GuiOpticalPublisher:
         ground_h = float(self.overview_geometry["ground_height_m"])
         center_e = float(self.overview_geometry["center_east_m"])
         center_n = float(self.overview_geometry["center_north_m"])
-        x = width / 2.0 + (float(ned[1]) - center_e) / ground_w * width
-        y = height / 2.0 - (float(ned[0]) - center_n) / ground_h * height
+        # 视图旋转 ψ(正=画面内容逆时针): 屏幕坐标随相机 yaw 一起旋转, 保持图钉贴合地面。
+        yaw = math.radians(self.overview_yaw_deg)
+        cos_y, sin_y = math.cos(yaw), math.sin(yaw)
+        u = float(ned[1]) - center_e          # 东向偏移 -> 未旋转屏 x
+        v = center_n - float(ned[0])         # 北向偏移 -> 未旋转屏 -y(北=上)
+        x = width / 2.0 + (u * cos_y + v * sin_y) / ground_w * width
+        y = height / 2.0 + (v * cos_y - u * sin_y) / ground_h * height
         return int(round(x)), int(round(y))
 
     def _draw_overview(self, image: np.ndarray,
@@ -262,6 +303,19 @@ class GuiOpticalPublisher:
         height, width = view.shape[:2]
         ground_w = float(self.overview_geometry["ground_width_m"])
         meters_per_px = ground_w / max(1, width)
+
+        # 斜视模式: 俯视叠加图层不再成立, 仅保留标题栏 (无人机模型仍在 UE 画面中)。
+        if self.overview_tilt_deg > 0.5:
+            header = view.copy()
+            cv2.rectangle(header, (0, 0), (width, 54), (7, 16, 27), -1)
+            cv2.addWeighted(header, 0.78, view, 0.22, 0.0, view)
+            cv2.putText(view,
+                        f"UE OBLIQUE VIEW  |  {self.scene.projectname}  |  "
+                        f"yaw {self.overview_yaw_deg:+.0f} deg  tilt {self.overview_tilt_deg:.0f} deg",
+                        (18, 35), cv2.FONT_HERSHEY_SIMPLEX, 0.72,
+                        (235, 244, 251), 2, cv2.LINE_AA)
+            self.overview_targets = []
+            return view
         sensor_colors = {
             "active_radar": (245, 168, 45),
             "passive_radar": (184, 96, 226),
@@ -343,9 +397,15 @@ class GuiOpticalPublisher:
                     (18, 35), cv2.FONT_HERSHEY_SIMPLEX, 0.72,
                     (235, 244, 251), 2, cv2.LINE_AA)
         north_x, north_y = width - 58, 92
-        cv2.arrowedLine(view, (north_x, north_y + 42), (north_x, north_y),
-                        (255, 255, 255), 3, cv2.LINE_AA, tipLength=0.28)
-        cv2.putText(view, "N", (north_x - 7, north_y - 9),
+        yaw_rad = math.radians(self.overview_yaw_deg)
+        dir_x, dir_y = -math.sin(yaw_rad), -math.cos(yaw_rad)
+        tip = (north_x, north_y)
+        base = (int(round(north_x - 42 * dir_x)), int(round(north_y - 42 * dir_y)))
+        cv2.arrowedLine(view, base, tip, (255, 255, 255), 3, cv2.LINE_AA,
+                        tipLength=0.28)
+        cv2.putText(view, "N",
+                    (int(round(north_x + 10 * dir_x - 7)),
+                     int(round(north_y + 10 * dir_y - 9))),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.72, (255, 255, 255),
                     2, cv2.LINE_AA)
 
@@ -377,8 +437,9 @@ class GuiOpticalPublisher:
             [center_e, -center_n, -height_m], dtype=float)
         pose = airsim.Pose(
             airsim.Vector3r(*(float(v) for v in world_position)),
-            airsim.to_quaternion(math.radians(-90.0), 0.0,
-                                 math.radians(-90.0)),
+            airsim.to_quaternion(math.radians(-90.0 + self.overview_tilt_deg),
+                                 0.0,
+                                 math.radians(-90.0 + self.overview_yaw_deg)),
         )
         bridge.client.simSetCameraPose(OVERVIEW_CAMERA_NAME, pose, external=True)
         responses = bridge.client.simGetImages([
@@ -412,6 +473,12 @@ class GuiOpticalPublisher:
         try:
             while True:
                 now = time.monotonic()
+                if self._cine_lock_active():
+                    # 电影录制期间让出 GPU: 跳过全部相机采集, 只保持状态心跳
+                    # (四旋翼航迹由 drive_targets 独立进程继续驱动)
+                    time.sleep(0.5)
+                    _atomic_json(self.status_path, self._status("running"))
+                    continue
                 captured = False
                 overview_targets: Dict[int, np.ndarray] = {}
                 for bridge in self.bridges:
@@ -464,16 +531,20 @@ class GuiOpticalPublisher:
                     captured = True
                     _atomic_json(self.status_path, self._status("running"))
                 if now + 1e-6 >= overview_due:
-                    if not overview_targets:
-                        overview_targets = self.bridges[0].live_targets()
-                    try:
-                        self._capture_overview(overview_targets)
-                    except Exception as exc:
-                        self.overview["error"] = str(exc)
-                        self.overview["ready"] = False
-                    overview_due = time.monotonic() + 0.5
-                    captured = True
-                    _atomic_json(self.status_path, self._status("running"))
+                    if self._cine_lock_active():
+                        # 电影录制期间外部脚本独占俯视相机, 跳过采集避免位姿冲突
+                        overview_due = time.monotonic() + 1.0
+                    else:
+                        if not overview_targets:
+                            overview_targets = self.bridges[0].live_targets()
+                        try:
+                            self._capture_overview(overview_targets)
+                        except Exception as exc:
+                            self.overview["error"] = str(exc)
+                            self.overview["ready"] = False
+                        overview_due = time.monotonic() + 0.5
+                        captured = True
+                        _atomic_json(self.status_path, self._status("running"))
                 if not captured:
                     time.sleep(0.01)
         except KeyboardInterrupt:

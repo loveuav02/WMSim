@@ -59,9 +59,7 @@
 <body>
 <header>
   <h1>🧩 低空多模态算法结果</h1>
-  <span id="status">加载中…</span>
   <button onclick="loadSituation()">⟳ 刷新数据</button>
-  <button onclick="location.href='/'">← 返回想定编辑</button>
 </header>
 <div class="main">
   <nav id="sidebar">
@@ -71,7 +69,6 @@
     <button class="mod" data-mod="optical"  onclick="showMod('optical')">🔭 光学</button>
     <button class="mod" data-mod="acoustic" onclick="showMod('acoustic')">🎤 声学</button>
     <button class="mod" data-mod="eval"    onclick="showMod('eval')">📊 效果评估</button>
-    <div class="nav-note">模块任选：各单模态结果 + 多模态融合 + 最终评估。<br>数据来自想定编辑器的「🧠 推演+多模态融合」。</div>
   </nav>
   <section id="content">
 
@@ -559,14 +556,13 @@ function renderEvalPanel(ev){
 
 /* ================= 数据加载 ================= */
 async function loadSituation(){
-  const st = $('status');
-  st.textContent = '加载中…';
+  const st = $('status') || {};   /* 状态栏已按需求删除，保留空对象避免空引用 */
   let rep;
   try{
     const r = await fetch('/api/situation/modalities');
     rep = await r.json();
   }catch(e){
-    st.textContent = '❌ 请求失败：' + e + '（需先在想定编辑器运行「🧠 推演+多模态融合」）';
+    $('sum_body').innerHTML = `<div class="hint">❌ 请求失败：${e}（需先在想定编辑器运行「🧠 推演+多模态融合」）</div>`;
     return;
   }
   if(!rep.ok){

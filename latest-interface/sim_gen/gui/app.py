@@ -51,8 +51,10 @@ from subsystem_services import (                                  # noqa: E402
     CESIUM_ROOT, CESIUM_TYPES, MODALITY_FIGS, SITUATION_FIGS,
     _archive_situation_result, _latest_sim_dir, _run_scene_fusion,
     _set_active_situation, _situation_cesium, _ue_start_active_situation,
-    _situation_modalities, _ue_log_tail, _ue_read_status,
+    _situation_modalities, _situation_pursuit, _run_situation_pursuit,
+    _ue_log_tail, _ue_read_status,
     _ue_start_runtime, _ue_stop_runtime, _ue_zoom_overview, _ue_sync_scene,
+    _ue_overview_pan,
     _ue_physical_view, _ue_physical_capture, UE_RUNTIME_LOCK,
 )
 
@@ -548,7 +550,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/perception":
             self._page("console.html")
         elif path == "/decision":
-            self._redirect("/portal#decision")
+            self._page("decision.html")
         elif path == "/ue":
             if not self._user():
                 return self._redirect("/login?next=/ue")
@@ -667,6 +669,8 @@ class Handler(BaseHTTPRequestHandler):
             from urllib.parse import parse_qs
             query = parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
             self._json(_situation_cesium((query.get("scene") or [None])[0]))
+        elif path == "/api/situation/pursuit":
+            self._json(_situation_pursuit())
         elif path.startswith("/api/situation/fig/"):
             name = os.path.basename(path)
             fp = None
@@ -740,6 +744,16 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._json({"ok": False, "msg": f"当前想定 UE 启动失败：{e}"})
 
+        if self.path.split("?", 1)[0] == "/api/situation/pursuit/run":
+            try:
+                target_id = obj.get("target_id")
+                target_id = int(target_id) if target_id not in (None, "") else None
+                return self._json(_run_situation_pursuit(target_id))
+            except (TypeError, ValueError):
+                return self._json({"ok": False, "msg": "目标编号必须是整数。"})
+            except Exception as e:
+                return self._json({"ok": False, "msg": f"围捕推演失败：{e}"})
+
         if self.path == "/api/ue/sync":
             try:
                 return self._json(_ue_sync_scene(obj))
@@ -758,6 +772,9 @@ class Handler(BaseHTTPRequestHandler):
 
         if self.path == "/api/ue/overview/zoom":
             return self._json(_ue_zoom_overview(obj))
+
+        if self.path == "/api/ue/overview/pan":
+            return self._json(_ue_overview_pan(obj))
 
         if self.path == "/api/check":
             errs, notes = _check_scene(obj)

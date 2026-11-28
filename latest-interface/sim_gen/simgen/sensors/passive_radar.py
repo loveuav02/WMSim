@@ -123,14 +123,21 @@ def build_net_message(projectname: str, batch: str, epoch: int,
                    for m in station_measures]
 
     # 交叉定位
+    est = None
     if len(station_measures) >= 2:
         pts, azs = [], []
         for m in station_measures:
             pts.append(m.get("_station_enu", -m["_enu"])[:2])
             azs.append(m["_az"])
         est = triangulate_2d(np.array(pts, dtype=float), np.array(azs, dtype=float))
-    else:
-        est = None
+        if est is not None:
+            # 病态几何护栏: 两站方位接近平行时最小二乘解会飞出几公里外,
+            # 解偏离站质心超过 3 倍平均斜距(且 >1km)视为发散, 回退真值位置。
+            slant_mean = float(np.mean([float(m.get("_slant_m", 0.0))
+                                        for m in station_measures]))
+            centroid = np.mean(np.asarray(pts, dtype=float), axis=0)
+            if float(np.linalg.norm(est - centroid)) > max(1000.0, 3.0 * slant_mean):
+                est = None
 
     if est is None:
         est = np.array([target.enu[0], target.enu[1]])

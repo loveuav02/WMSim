@@ -33,8 +33,8 @@ from simgen.scene import Scene  # noqa: E402
 IMAGE_TYPE = {"Scene": 0, "Infrared": 7}
 
 OVERVIEW_CAMERA_NAME = "SceneOverview"
-OVERVIEW_WIDTH = 2560
-OVERVIEW_HEIGHT = 1920
+OVERVIEW_WIDTH = 1920
+OVERVIEW_HEIGHT = 1080
 OVERVIEW_HFOV_DEG = 90.0
 
 DEFAULT_OUT = os.path.join(os.path.expanduser("~"), "Documents", "AirSim", "settings.json")

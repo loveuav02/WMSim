@@ -20,12 +20,13 @@
     <div class="workspace-nav">
       <div class="workspace-heading"><strong>感知世界</strong><span id="map_scene_name">北京 · 天安门</span></div>
       <nav class="tabs" aria-label="想定编辑选项">
-        <button id="tab0" onclick="toggleEditor(0)" aria-controls="editor_panel" aria-expanded="false">① 想定信息</button>
-        <button id="tab1" onclick="toggleEditor(1)" aria-controls="editor_panel" aria-expanded="false">② 传感器布设</button>
-        <button id="tab2" onclick="toggleEditor(2)" aria-controls="editor_panel" aria-expanded="false">③ 目标与航迹</button>
-        <button id="tab3" onclick="toggleEditor(3)" aria-controls="editor_panel" aria-expanded="false">④ 算法配置</button>
-        <button id="tab4" onclick="toggleEditor(4)" aria-controls="editor_panel" aria-expanded="false">⑤ 想定运行</button>
-        <button id="tab5" onclick="toggleEditor(5)" aria-controls="editor_panel" aria-expanded="false">⑥ 库管理</button>
+        <button id="tab5" onclick="toggleEditor(5)" aria-controls="editor_panel" aria-expanded="false">① 库管理</button>
+        <button id="tab0" onclick="toggleEditor(0)" aria-controls="editor_panel" aria-expanded="false">② 想定信息</button>
+        <button id="tab1" onclick="toggleEditor(1)" aria-controls="editor_panel" aria-expanded="false">③ 传感器布设</button>
+        <button id="tab2" onclick="toggleEditor(2)" aria-controls="editor_panel" aria-expanded="false">④ 目标与航迹</button>
+        <button id="tab3" onclick="toggleEditor(3)" aria-controls="editor_panel" aria-expanded="false">⑤ 算法配置</button>
+        <button id="tab4" onclick="toggleEditor(4)" aria-controls="editor_panel" aria-expanded="false">⑥ 想定运行</button>
+        <button id="tab6" onclick="toggleEditor(6)" aria-controls="editor_panel" aria-expanded="false">⑦ 算法评估</button>
       </nav>
       <div class="workspace-actions">
         <button id="btn_save" data-rl="btn_save" onclick="doSave()">保存想定</button>
@@ -46,6 +47,7 @@
       <div class="map-view-tools">
         <button onclick="fitMap()">显示当前场景</button>
         <button id="btn_ue_compare" onclick="openUeCompare()" disabled>UE 场景对照</button>
+        <button id="btn_ue_overview" onclick="window.open('/ue-overview','_blank')">◎ UE 场景俯视</button>
         <label class="map-inline"><input type="checkbox" id="show_range" checked onchange="renderMap()">探测范围圈</label>
         <details class="map-download">
           <summary>离线地图</summary>
@@ -260,6 +262,16 @@
         <div class="policyfoot">预下载是按“中心点 + 范围”把各缩放级别的瓦片一次性存到本地（gui/static/tilecache）。下过的地方断网也能看；没下过的地方第一次打开要联网。</div>
       </div>
     </div>
+
+    <!-- ⑦ 算法评估（最新推演的两级融合 + 单模态评估报表，页面来自 /results） -->
+    <div class="pane" id="pane6">
+      <div class="card">
+        <h2>算法评估<span class="h2sub">最新一次推演的融合与单模态评估结果</span></h2>
+        <iframe id="eval_frame" title="算法评估结果" data-src="/results" style="width:100%;height:64vh;min-height:420px;border:1px solid #d6e1ed;border-radius:8px;background:#f5f8fc"></iframe>
+        <div class="row"><button onclick="ensureEvalFrame(true)">⟳ 刷新评估结果</button><button onclick="window.open('/results','_blank')">↗ 新窗口打开完整报表</button></div>
+        <div class="policyfoot">想定运行完成后这里会自动更新，展示最近一次推演的评估结果。</div>
+      </div>
+    </div>
     </div>
   </aside>
   <div class="map-help" id="map_place_hint" aria-live="polite">选择布设对象，点击“开始布设”后在地图上落点；图标和航点可拖动。</div>
@@ -446,7 +458,7 @@
 </div>
 <script src="/static/leaflet.min.js"></script>
 <script src="/web/assets/ue-map.js?v=20261115-road-correspondence"></script>
-<script src="/web/assets/console.js?v=20261116-beihang-scene"></script>
+<script src="/web/assets/console.js?v=20261118-eval-tab-reorder"></script>
 
 <!-- ============ 地图范围预下载弹窗 ============ -->
 <div id="pre_modal" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.45)"

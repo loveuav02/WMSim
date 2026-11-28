@@ -2,6 +2,8 @@ let lastFrame='';
 let lastLogAt=0;
 let pendingZoomSteps=0;
 let zoomTimer=0;
+let lastGroundWidth=1200;
+let lastYawDeg=0;
 
 const byId=id=>document.getElementById(id);
 const setText=(id,value)=>{const el=byId(id);if(el)el.textContent=value;};
@@ -33,7 +35,10 @@ function updateFrame(overview){
   setText('camera_fov',overview?.hfov_deg?`${number(overview.hfov_deg,0)}° × ${number(overview.vfov_deg,0)}°`:'--');
   setText('resolution',overview?.width?`${overview.width} × ${overview.height}`:'--');
   const zoomSteps=Number(overview?.zoom_steps||0);
-  const viewMode=zoomSteps?`手动缩放 · ${number(overview?.zoom_percent,0)}%`:'自适应取景';
+  const panned=Math.abs(Number(overview?.center_east_m||0))>0.001||Math.abs(Number(overview?.center_north_m||0))>0.001;
+  const viewMode=(zoomSteps||panned)?(zoomSteps?`手动缩放 · ${number(overview?.zoom_percent,0)}%`:'手动平移'):'自适应取景';
+  lastGroundWidth=Number(overview?.ground_width_m)||lastGroundWidth;
+  lastYawDeg=Number(overview?.view_yaw_deg)||0;
   setText('camera_state',ready?`${viewMode} · 实时取帧`:(overview?.error?'取帧异常':'等待首帧'));
   const error=byId('camera_error');error.textContent=overview?.error||'';error.classList.toggle('on',!!overview?.error);
   renderTargets(overview?.targets||[]);
@@ -115,5 +120,70 @@ byId('scene_stage').addEventListener('wheel',event=>{
     }catch(_){ }
   },70);
 },{passive:false});
+
+/* ---- 键盘控制: WASD/方向键 平移, Q/E 旋转, Z/C 斜视, R 复位 ---- */
+const panKeys={KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
+const rotKeys={KeyQ:15,KeyE:-15};
+const tiltKeys={KeyZ:15,KeyC:-15};
+const pressedKeys=new Set();
+let panTimer=0;
+
+function panStepMeters(){return Math.max(20,Math.min(400,(lastGroundWidth||1200)/10));}
+
+async function postPan(body){
+  try{
+    const response=await fetch('/api/ue/overview/pan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(response.status===401){location.href='/login';return false;}
+    return true;
+  }catch(_){return false;}
+}
+
+/* 屏幕方向 -> 世界东北: 画面上方向 = 方位角 ψ (视图旋转后随相机一起转) */
+function rotatedPan(dvx,dvy){
+  const yaw=(lastYawDeg||0)*Math.PI/180;
+  const s=Math.sin(yaw),c=Math.cos(yaw);
+  return {de:dvx*c+dvy*s,dn:dvy*c-dvx*s};
+}
+
+function schedulePan(){
+  if(pressedKeys.size===0||panTimer)return;
+  panTimer=setTimeout(async()=>{
+    panTimer=0;
+    if(pressedKeys.size===0)return;
+    let dvx=0,dvy=0;
+    pressedKeys.forEach(code=>{const d=panKeys[code];dvx+=d[0];dvy+=d[1];});
+    const step=panStepMeters();
+    const {de,dn}=rotatedPan(dvx*step,dvy*step);
+    const ok=await postPan({de,dn});
+    if(ok&&pressedKeys.size>0)schedulePan();
+  },120);
+}
+
+document.addEventListener('keydown',event=>{
+  const tag=(event.target&&event.target.tagName)||'';
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+  const frameReady=byId('overview_frame').classList.contains('ready');
+  if(event.code==='KeyR'){
+    if(frameReady)postPan({reset:true});
+    return;
+  }
+  if(rotKeys[event.code]){
+    event.preventDefault();
+    if(frameReady)postPan({dyaw:rotKeys[event.code]});
+    return;
+  }
+  if(tiltKeys[event.code]){
+    event.preventDefault();
+    if(frameReady)postPan({dtilt:tiltKeys[event.code]});
+    return;
+  }
+  if(panKeys[event.code]){
+    event.preventDefault();
+    pressedKeys.add(event.code);
+    if(frameReady)schedulePan();
+  }
+});
+document.addEventListener('keyup',event=>pressedKeys.delete(event.code));
+window.addEventListener('blur',()=>pressedKeys.clear());
 
 poll();setInterval(poll,500);

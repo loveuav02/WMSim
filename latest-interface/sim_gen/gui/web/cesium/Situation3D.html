@@ -36,6 +36,18 @@
         background:#123451; color:#cceaff; font:11px "Microsoft YaHei",sans-serif; cursor:pointer; }
       #panel .modality-trigger:hover { background:#1b527c; }
       #panel input[data-sensor-kind] { flex:none; }
+      #panel .sensor-cat-toggle { flex:none; width:26px; padding:3px 0; border:1px solid #3b557f; border-radius:5px;
+        background:#122c47; color:#bcd6ef; font:11px "Microsoft YaHei",sans-serif; cursor:pointer; line-height:1.2; }
+      #panel .sensor-cat-toggle:hover { background:#1b4368; }
+      #panel .sensor-cat-toggle.open { background:#1b527c; color:#eaf4ff; }
+      #panel .sensor-sublist { margin:1px 0 4px 20px; display:flex; flex-direction:column; gap:1px; }
+      #panel .sensor-sublist[hidden] { display:none; }
+      #panel .sensor-sub-row { display:flex; align-items:center; gap:7px; min-height:22px; padding:2px 6px;
+        border-radius:5px; font-size:12px; color:#cfe0f4; }
+      #panel .sensor-sub-row:hover { background:rgba(255,255,255,.07); }
+      #panel .sensor-sub-check { flex:1; min-width:0; display:flex; align-items:center; gap:7px; cursor:pointer; }
+      #panel .sensor-sub-check span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      #panel .sensor-sub-empty { padding:2px 6px; font-size:11px; color:#8ca3c7; }
       #panel .type-name { display: flex; align-items: center; gap: 6px; }
       #panel .range-options { margin-left: 18px; color: #c4d2e3; }
       #panel .range-options .check-row { min-height: 23px; }
@@ -52,6 +64,16 @@
       #targetPanel .target-title { font-size: 15px; font-weight: 700; color: #7fb4ff; }
       #target-count { color: #b9cbe2; font-size: 12px; }
       #targetPanel .target-controls { display: flex; gap: 14px; padding: 8px 0; border-bottom: 1px solid rgba(157,176,201,.25); }
+      .pursuit-controls { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; padding: 8px 0 5px; }
+      .pursuit-controls select, .pursuit-controls button { min-width: 0; height: 31px; box-sizing: border-box;
+        border: 1px solid #476582; border-radius: 5px; background: #142b42; color: #e8eef7; font: 12px "Microsoft YaHei",sans-serif; }
+      .pursuit-controls select { padding: 0 7px; }
+      .pursuit-controls button { padding: 0 10px; border-color: #128ea5; background: #07566a; cursor: pointer; white-space: nowrap; }
+      .pursuit-controls button:hover { background: #08748b; }
+      .pursuit-controls button:disabled { opacity: .55; cursor: wait; }
+      #pursuit-status { min-height: 17px; padding-bottom: 5px; color: #a9c9e4; font-size: 11px; }
+      #pursuit-status.error { color: #ff9c9c; }
+      #pursuit-visibility { padding: 5px 0; border-top: 1px solid rgba(157,176,201,.2); border-bottom: 1px solid rgba(157,176,201,.2); color: #cbd8e9; font-size: 12px; }
       #targetPanel label { cursor: pointer; user-select: none; }
       #targetPanel input { accent-color: #38bdf8; vertical-align: -1px; }
       #target-list { overflow-y: auto; padding: 8px 0 4px; }
@@ -119,19 +141,20 @@
       /* Leave room for the decision-world module switcher above this full-screen view. */
       #zone-legend { top: 62px; }
       .zone-badge { display:inline-block; padding: 1px 5px; border-radius: 4px; font-size: 11px; margin-left: 5px; }
-      #modality-modal { width:min(94vw,1520px); height:min(92vh,960px); max-width:none; max-height:none;
-        padding:0; overflow:hidden; border:1px solid #42617c; border-radius:12px; background:#0a1422; color:#e8eef7;
-        box-shadow:0 24px 90px #0009; }
-      #modality-modal::backdrop { background:#020814c9; backdrop-filter:blur(3px); }
-      .optical-modal-head { height:54px; display:flex; align-items:center; justify-content:space-between; gap:12px;
-        padding:0 18px; border-bottom:1px solid #30455c; background:linear-gradient(100deg,#122944,#123a48);
-        font:600 15px "Microsoft YaHei",sans-serif; }
+      #sensor-live-panel { position:absolute; left:50%; transform:translateX(-50%); bottom:206px; z-index:1000;
+        width:480px; max-width:calc(100vw - 24px); box-sizing:border-box; display:flex; flex-direction:column;
+        overflow:hidden; border:1px solid #42617c; border-radius:10px; background:rgba(10,20,34,.94); color:#e8eef7;
+        box-shadow:0 18px 60px #0009; font:13px/1.5 "Microsoft YaHei",sans-serif; backdrop-filter:blur(4px); }
+      #sensor-live-panel[hidden] { display:none; }
+      .optical-modal-head { height:40px; flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
+        padding:0 12px; border-bottom:1px solid #30455c; background:linear-gradient(100deg,#122944,#123a48);
+        border-radius:10px 10px 0 0; font:600 13px "Microsoft YaHei",sans-serif; }
       .optical-modal-head span { color:#a9c9e4; font-size:12px; font-weight:400; margin-left:8px; }
       .optical-modal-head button { border:1px solid #60788e; border-radius:6px; background:#1a3045; color:#e8eef7;
-        padding:6px 12px; font:12px "Microsoft YaHei",sans-serif; cursor:pointer; }
-      .optical-modal-body { height:calc(100% - 54px); min-height:0; display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr); }
-      .optical-live-pane,.optical-eval-pane { min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
-      .optical-live-pane { border-right:1px solid #2d4055; padding:12px; gap:8px; }
+        padding:4px 10px; font:12px "Microsoft YaHei",sans-serif; cursor:pointer; }
+      .optical-modal-body { min-height:0; display:flex; flex-direction:column; }
+      .optical-live-pane { min-width:0; min-height:180px; display:flex; flex-direction:column; overflow:hidden;
+        padding:10px; gap:8px; max-height:calc(100vh - 300px); }
       .optical-pane-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; flex:none; }
       .optical-pane-heading strong { font-size:13px; color:#d9e9f7; }
       #modality-live-state { font-size:11px; color:#91b4cb; text-align:right; }
@@ -148,18 +171,12 @@
       .optical-feed-view .optical-waiting { position:absolute; color:#8297aa; font-size:11px; pointer-events:none; }
       .optical-feed-view .optical-waiting[hidden] { display:none; }
       .optical-empty { margin:auto; padding:22px 14px; color:#92a8bb; text-align:center; font-size:13px; }
-      .optical-eval-pane { background:#f4f6fa; }
-      .optical-eval-heading { height:38px; flex:none; padding:9px 12px; color:#c8daec; background:#10243a;
-        border-bottom:1px solid #30455c; font:600 12px "Microsoft YaHei",sans-serif; }
-      #modality-evaluation-frame { width:100%; height:100%; flex:1; min-height:0; border:0; background:#f4f6fa; }
       @media(max-width:760px) {
-        #modality-modal { width:96vw; height:94vh; }
-        .optical-modal-head { height:48px; padding:0 10px; font-size:12px; }
+        #sensor-live-panel { left:8px; right:8px; bottom:140px; width:auto; transform:none; }
+        .optical-modal-head { height:36px; padding:0 10px; font-size:12px; }
         .optical-modal-head span { display:none; }
-        .optical-modal-body { height:calc(100% - 48px); grid-template-columns:1fr; grid-template-rows:minmax(0,.8fr) minmax(0,1.2fr); }
-        .optical-live-pane { border-right:0; border-bottom:1px solid #2d4055; padding:8px; }
+        .optical-live-pane { padding:8px; max-height:calc(100vh - 220px); }
         .optical-feed-card { flex:none; }
-        .optical-eval-heading { height:32px; padding:7px 10px; }
       }
     </style>
   </head>
@@ -177,10 +194,14 @@
       <div class="group">
         <div class="group-title">传感器显示</div>
         <label class="check-row"><span>显示全部传感器</span><input id="sensor_all" type="checkbox" checked onchange="setSensorMaster(this.checked)"></label>
-        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#ffa500"></span>主动雷达</span><button class="modality-trigger" type="button" onclick="openModalityModal('active')" aria-haspopup="dialog">单模态</button><input aria-label="显示主动雷达" type="checkbox" checked data-sensor-kind="active_radar" onchange="setSensorKind(this)"></div>
-        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#1e90ff"></span>被动雷达</span><button class="modality-trigger" type="button" onclick="openModalityModal('passive')" aria-haspopup="dialog">单模态</button><input aria-label="显示被动雷达" type="checkbox" checked data-sensor-kind="passive_radar" onchange="setSensorKind(this)"></div>
-        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#ff3030"></span>光电传感器</span><button class="modality-trigger" type="button" onclick="openModalityModal('optical')" aria-haspopup="dialog">单模态</button><input aria-label="显示光电传感器" type="checkbox" checked data-sensor-kind="optical" onchange="setSensorKind(this)"></div>
-        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#32cd32"></span>声学传感器</span><button class="modality-trigger" type="button" onclick="openModalityModal('acoustic')" aria-haspopup="dialog">单模态</button><input aria-label="显示声学传感器" type="checkbox" checked data-sensor-kind="acoustic" onchange="setSensorKind(this)"></div>
+        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#ffa500"></span>主动雷达</span><button class="sensor-cat-toggle" type="button" data-kind="active_radar" onclick="toggleSensorSublist(this)" aria-expanded="false" aria-controls="sensor_sub_active_radar" title="展开/收起该类传感器列表">▾</button><input aria-label="显示主动雷达" type="checkbox" checked data-sensor-kind="active_radar" onchange="setSensorKind(this)"></div>
+        <div class="sensor-sublist" id="sensor_sub_active_radar" hidden></div>
+        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#1e90ff"></span>被动雷达</span><button class="sensor-cat-toggle" type="button" data-kind="passive_radar" onclick="toggleSensorSublist(this)" aria-expanded="false" aria-controls="sensor_sub_passive_radar" title="展开/收起该类传感器列表">▾</button><input aria-label="显示被动雷达" type="checkbox" checked data-sensor-kind="passive_radar" onchange="setSensorKind(this)"></div>
+        <div class="sensor-sublist" id="sensor_sub_passive_radar" hidden></div>
+        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#ff3030"></span>光电传感器</span><button class="sensor-cat-toggle" type="button" data-kind="optical" onclick="toggleSensorSublist(this)" aria-expanded="false" aria-controls="sensor_sub_optical" title="展开/收起该类传感器列表">▾</button><input aria-label="显示光电传感器" type="checkbox" checked data-sensor-kind="optical" onchange="setSensorKind(this)"></div>
+        <div class="sensor-sublist" id="sensor_sub_optical" hidden></div>
+        <div class="check-row modality-sensor-row"><span class="type-name"><span class="sw" style="background:#32cd32"></span>声学传感器</span><button class="sensor-cat-toggle" type="button" data-kind="acoustic" onclick="toggleSensorSublist(this)" aria-expanded="false" aria-controls="sensor_sub_acoustic" title="展开/收起该类传感器列表">▾</button><input aria-label="显示声学传感器" type="checkbox" checked data-sensor-kind="acoustic" onchange="setSensorKind(this)"></div>
+        <div class="sensor-sublist" id="sensor_sub_acoustic" hidden></div>
         <label class="check-row"><span>显示传感器名称</span><input id="sensor_labels" type="checkbox" checked onchange="setSensorLabels(this.checked)"></label>
       </div>
       <div class="group">
@@ -203,6 +224,12 @@
         <label><input id="show_target_paths" type="checkbox" checked onchange="setAllTargetPathsVisible(this.checked)"> 融合轨迹</label>
         <label><input id="show_truth_paths" type="checkbox" checked onchange="setTruthPathsVisible(this.checked)"> 真值航迹</label>
       </div>
+      <div class="pursuit-controls">
+        <select id="pursuit-target" aria-label="选择围捕目标"><option value="">选择围捕目标</option></select>
+        <button id="pursuit-run" type="button" onclick="runPursuit()">运行围捕推演</button>
+      </div>
+      <div id="pursuit-status" aria-live="polite">选择目标后可生成反制决策轨迹</div>
+      <label id="pursuit-visibility"><input id="show-pursuit" type="checkbox" checked onchange="setPursuitVisible(this.checked)"> 显示围捕决策轨迹</label>
       <div id="target-list"><div class="empty">正在等待融合目标数据…</div></div>
       <div id="target-detail"><div class="empty">点击列表条目或地图中的目标，查看详细信息。</div></div>
     </div>
@@ -210,47 +237,29 @@
       <div class="alert-header"><span>⚠ 入侵告警日志</span><span id="alert-count">0 条记录</span></div>
       <div id="alert-log" aria-live="polite"><div class="empty">暂无入侵告警</div></div>
     </section>
-    <dialog id="modality-modal" aria-labelledby="modality-modal-title" onclick="if(event.target===this)closeModalityModal()">
+    <div id="sensor-live-panel" hidden role="region" aria-labelledby="modality-modal-title">
       <div class="optical-modal-head">
-        <div id="modality-modal-title"><strong id="modality-title">光电传感器 · 单模态</strong><span id="modality-subtitle">UE 实时画面与光学算法评估</span></div>
-        <button type="button" onclick="closeModalityModal()" aria-label="关闭单模态弹窗">关闭 ×</button>
+        <div id="modality-modal-title"><strong id="modality-title">传感器 · 单模态</strong><span id="modality-subtitle">传感器实时图像</span></div>
+        <button type="button" onclick="closeModalityModal()" aria-label="关闭实时图像">✕</button>
       </div>
       <div class="optical-modal-body">
         <section class="optical-live-pane" id="modality-live-pane" aria-label="传感器实时图像">
-          <div class="optical-pane-heading"><strong id="modality-live-title">UE 光学实时画面</strong><span id="modality-live-state" aria-live="polite">正在连接 UE…</span></div>
-          <div id="optical-feed-list"><div class="optical-empty">正在等待光电画面…</div></div>
-        </section>
-        <section class="optical-eval-pane" id="modality-eval-pane" aria-label="单模态算法评估">
-          <div class="optical-eval-heading" id="modality-eval-heading">光学单模态算法评估 · 最新推演结果</div>
-          <iframe id="modality-evaluation-frame" title="单模态算法评估结果"></iframe>
+          <div class="optical-pane-heading"><strong id="modality-live-title">实时图像</strong><span id="modality-live-state" aria-live="polite">正在连接…</span></div>
+          <div id="optical-feed-list"><div class="optical-empty">正在等待画面…</div></div>
         </section>
       </div>
-    </dialog>
+    </div>
     <script>
       /* 数据由当前 GUI 同源提供，8000/8001 等端口均可独立运行。 */
       const API_BASE = '';
       let opticalModalPoll = null;
       const MODALITY_CONFIG = {
-        active: {
-          title: '主动雷达', subtitle: '实时图像占位与主动雷达算法评估',
-          liveTitle: '主动雷达实时图像', placeholder: '主动雷达实时图像接口待接入。',
-          evaluation: '/results?embed=active'
-        },
-        passive: {
-          title: '被动雷达', subtitle: '实时图像占位与被动雷达算法评估',
-          liveTitle: '被动雷达实时图像', placeholder: '被动雷达实时图像接口待接入。',
-          evaluation: '/results?embed=passive'
-        },
-        optical: {
-          title: '光电传感器', subtitle: 'UE 实时画面与光学算法评估',
-          liveTitle: 'UE 光学实时画面', evaluation: '/results?embed=optical'
-        },
-        acoustic: {
-          title: '声学传感器', subtitle: '实时图像占位与声学算法评估',
-          liveTitle: '声学传感器实时图像', placeholder: '声学传感器实时图像接口待接入。',
-          evaluation: '/results?embed=acoustic'
-        }
+        active:  { title: '主动雷达', placeholder: '主动雷达实时图像接口待接入。' },
+        passive: { title: '被动雷达', placeholder: '被动雷达实时图像接口待接入。' },
+        optical: { title: '光电传感器' },
+        acoustic:{ title: '声学传感器', placeholder: '声学传感器实时图像接口待接入。' }
       };
+      let scenarioSensors = [];   /* 当前想定传感器清单, 单模态弹窗按 id 查找 */
 
       function setOpticalMessage(message) {
         const list=document.getElementById('optical-feed-list');
@@ -259,12 +268,16 @@
         list.appendChild(empty);
       }
 
-      function renderOpticalModalFeeds(status) {
+      function renderOpticalModalFeeds(status, focusId) {
         const list=document.getElementById('optical-feed-list');
         const state=document.getElementById('modality-live-state');
         // Older UE status files did not include kind; every entry in this
         // stream is nevertheless an optical camera.
-        const optical=(status.sensors||[]).filter(sensor=>!sensor.kind||sensor.kind==='optical');
+        let optical=(status.sensors||[]).filter(sensor=>!sensor.kind||sensor.kind==='optical');
+        if(focusId){
+          const focused=optical.filter(sensor=>String(sensor.id)===String(focusId));
+          if(focused.length) optical=focused;   /* 只显示被点开的传感器; 旧数据流无 id 时回退全部画面 */
+        }
         if(!optical.length){
           const message=status.error || (status.state==='starting'||status.state==='queued'
             ? '正在启动 UE，等待光电相机注册…' : '当前想定没有可用的光电实时画面。');
@@ -316,12 +329,12 @@
         });
       }
 
-      async function pollOpticalModal(){
+      async function pollOpticalModal(focusId){
         try{
           const response=await fetch('/api/ue/status',{cache:'no-store'});
           if(response.status===401){ location.href='/login?next=/portal#decision'; return; }
           if(!response.ok) throw new Error('无法读取 UE 状态');
-          const status=await response.json(); renderOpticalModalFeeds(status);
+          const status=await response.json(); renderOpticalModalFeeds(status, focusId);
         }catch(error){ document.getElementById('modality-live-state').textContent='UE 状态暂不可用'; }
       }
 
@@ -340,36 +353,36 @@
         }catch(error){ state.textContent='UE 启动请求失败'; setOpticalMessage(String(error)); }
       }
 
-      function openModalityModal(kind){
-        const config=MODALITY_CONFIG[kind]||MODALITY_CONFIG.optical;
-        const dialog=document.getElementById('modality-modal');
-        const frame=document.getElementById('modality-evaluation-frame');
+      function openSensorModality(sensorId){
+        const sensor=(scenarioSensors||[]).find((s)=>String(s.id)===String(sensorId));
+        const kind=sensor&&SENSOR_KINDS.includes(sensor.kind)?sensor.kind:'active_radar';
+        const config=MODALITY_CONFIG[kind]||{};
+        const name=sensor?(sensor.name||('#'+sensor.id)):'传感器';
+        const panel=document.getElementById('sensor-live-panel');
         const state=document.getElementById('modality-live-state');
         if(opticalModalPoll){ clearInterval(opticalModalPoll); opticalModalPoll=null; }
-        document.getElementById('modality-title').textContent=`${config.title} · 单模态`;
-        document.getElementById('modality-subtitle').textContent=config.subtitle;
-        document.getElementById('modality-live-title').textContent=config.liveTitle;
-        document.getElementById('modality-eval-heading').textContent=`${config.title}单模态算法评估 · 最新推演结果`;
-        document.getElementById('modality-live-pane').setAttribute('aria-label',config.liveTitle);
-        document.getElementById('modality-eval-pane').setAttribute('aria-label',`${config.title}单模态算法评估`);
-        frame.title=`${config.title}单模态算法评估结果`;
-        if(frame.dataset.modality!==kind){ frame.dataset.modality=kind; frame.src=config.evaluation; }
+        document.getElementById('modality-title').textContent=`${name} · 单模态`;
+        document.getElementById('modality-subtitle').textContent='传感器实时图像';
+        document.getElementById('modality-live-title').textContent=`${name} · 实时图像`;
+        document.getElementById('modality-live-pane').setAttribute('aria-label',name+' 实时图像');
         if(kind==='optical'){
           state.textContent='正在连接 UE…';
           setOpticalMessage('正在等待光电画面…');
-          ensureOpticalRuntime(); opticalModalPoll=setInterval(pollOpticalModal,500);
+          ensureOpticalRuntime(); opticalModalPoll=setInterval(()=>pollOpticalModal(String(sensorId)),500);
         }else{
           state.textContent='接口待接入';
-          setOpticalMessage(config.placeholder);
+          setOpticalMessage(config.placeholder||`${config.title||'该类'}实时图像接口待接入。`);
         }
-        if(!dialog.open) dialog.showModal();
+        panel.hidden=false;   /* 页内浮动面板, 三维态势与仿真进程不中断 */
       }
       function closeModalityModal(){
-        const dialog=document.getElementById('modality-modal');
-        if(dialog.open) dialog.close();
-      }
-      document.getElementById('modality-modal').addEventListener('close',()=>{
         if(opticalModalPoll){ clearInterval(opticalModalPoll); opticalModalPoll=null; }
+        document.getElementById('sensor-live-panel').hidden=true;
+      }
+      document.addEventListener('keydown',(event)=>{
+        if(event.key!=='Escape') return;
+        const panel=document.getElementById('sensor-live-panel');
+        if(panel && !panel.hidden) closeModalityModal();
       });
 
       Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiIwZjUwNjM3Ni1iMDA3LTQ1MGMtODAwYS05YjFiYWRhNDg3ZmEiLCJpZCI6MjQzMjIyLCJpYXQiOjE3MjY5OTcyMTJ9.WthOUhKTBnSzE5bTD3nsUkkgzz7HwmW2R-Vvmb5G4vo';
@@ -426,8 +439,8 @@
         return THREAT_RING_LEVELS.high;
       }
 
-      function createThreatRing(positionProperty, threatValue, phase) {
-        const level = threatRingLevel(threatValue);
+      function createThreatRing(positionProperty, threatValue, phase, displayLevel = null) {
+        const level = displayLevel || threatRingLevel(threatValue);
         const segmentCount = 64;
         const positions = Array.from({ length: segmentCount }, () => new Cesium.Cartesian3());
         const hierarchy = new Cesium.PolygonHierarchy(positions);
@@ -473,6 +486,7 @@
       /* Separate sensor visuals so display controls never alter simulation data. */
       const ds = { fusion: new Cesium.CustomDataSource('fusion'),
                    truth: new Cesium.CustomDataSource('truth'),
+                   pursuit: new Cesium.CustomDataSource('cooperative-pursuit'),
                    sensorModels: new Cesium.CustomDataSource('sensor-models'),
                    sensorLabels: new Cesium.CustomDataSource('sensor-labels'),
                    sensorRanges: new Cesium.CustomDataSource('sensor-ranges'),
@@ -480,22 +494,26 @@
       Object.values(ds).forEach((d) => viewer.dataSources.add(d));
       const fusionTargets = new Map();
       const truthEntities = new Map();
+      let pursuitResult = null;
+      let pursuitEntities = [];
       let selectedTargetId = null;
       let targetModelsVisible = true;
       let targetPathsVisible = true;
       let truthPathsVisible = true;
       let lastDetailRefreshAt = 0;
       const SENSOR_KINDS = ['active_radar', 'passive_radar', 'optical', 'acoustic'];
-      const sensorEntities = { models: {}, labels: {}, ranges: {} };
+      const sensorEntities = { models: {}, labels: {}, ranges: {}, ids: {} };
       SENSOR_KINDS.forEach((kind) => {
         sensorEntities.models[kind] = [];
         sensorEntities.labels[kind] = [];
         sensorEntities.ranges[kind] = [];
+        sensorEntities.ids[kind] = [];
       });
       const sensorDisplay = {
         all: true, labels: true, ranges: true,
         kinds: Object.fromEntries(SENSOR_KINDS.map((kind) => [kind, true])),
         rangeKinds: Object.fromEntries(SENSOR_KINDS.map((kind) => [kind, true])),
+        sensors: {},   /* 单个传感器可见性: 传感器id -> 是否显示(缺省显示) */
       };
       const ZONES = [
         { key: 'core', label: '核心区', radius: 1000, color: Cesium.Color.fromCssColorString('#ff4d6d') },
@@ -564,13 +582,18 @@
       }
       function refreshSensorVisibility() {
         SENSOR_KINDS.forEach((kind) => {
-          const enabled = sensorDisplay.kinds[kind];
-          sensorEntities.models[kind].forEach((entity) => { entity.show = enabled; });
-          sensorEntities.labels[kind].forEach((entity) => { entity.show = enabled && sensorDisplay.labels; });
-          sensorEntities.ranges[kind].forEach((entity) => {
-            entity.show = sensorDisplay.rangeKinds[kind];
+          const kindOn = sensorDisplay.kinds[kind];
+          sensorEntities.models[kind].forEach((entity, idx) => {
+            const on = kindOn && sensorSingleOn(kind, idx);   /* 类别开关 && 单个传感器开关 */
+            entity.show = on;
+            sensorEntities.labels[kind][idx].show = on && sensorDisplay.labels;
+            sensorEntities.ranges[kind][idx].show = sensorDisplay.rangeKinds[kind] && sensorSingleOn(kind, idx);
           });
         });
+      }
+      function sensorSingleOn(kind, idx) {
+        const sid = sensorEntities.ids[kind][idx];
+        return sid == null || sensorDisplay.sensors[sid] !== false;
       }
 
       function syncSensorMaster() {
@@ -586,6 +609,11 @@
         });
         sensorDisplay.labels = enabled;
         document.getElementById('sensor_labels').checked = enabled;
+        if (enabled) {
+          /* “显示全部传感器”开启时，单个传感器的隐藏选择一并复位 */
+          sensorDisplay.sensors = {};
+          document.querySelectorAll('.sensor-sublist input[type="checkbox"]').forEach((cb) => { cb.checked = true; });
+        }
         syncSensorMaster();
         refreshSensorVisibility();
       }
@@ -599,6 +627,58 @@
       function setSensorLabels(visible) {
         sensorDisplay.labels = visible;
         syncSensorMaster();
+        refreshSensorVisibility();
+      }
+      function toggleSensorSublist(btn) {
+        const box = document.getElementById('sensor_sub_' + btn.dataset.kind);
+        if (!box) return;
+        box.hidden = !box.hidden;
+        const open = !box.hidden;
+        btn.setAttribute('aria-expanded', String(open));
+        btn.classList.toggle('open', open);
+        btn.textContent = open ? '▴' : '▾';
+      }
+      function renderSensorSublists(sensors) {
+        SENSOR_KINDS.forEach((kind) => {
+          const box = document.getElementById('sensor_sub_' + kind);
+          if (!box) return;
+          box.replaceChildren();
+          const rows = (sensors || []).filter((s) => s.kind === kind);
+          if (!rows.length) {
+            const empty = document.createElement('div');
+            empty.className = 'sensor-sub-empty';
+            empty.textContent = '当前想定无此类传感器';
+            box.append(empty);
+            return;
+          }
+          rows.forEach((s) => {
+            const row = document.createElement('div');
+            row.className = 'sensor-sub-row';
+            const check = document.createElement('label');
+            check.className = 'sensor-sub-check';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = sensorDisplay.sensors[String(s.id)] !== false;
+            cb.dataset.sensorId = String(s.id);
+            cb.setAttribute('aria-label', '显示' + (s.name || ('#' + s.id)));
+            cb.addEventListener('change', () => setSensorSingle(cb));
+            const name = document.createElement('span');
+            name.textContent = s.name || ('#' + s.id);
+            name.title = name.textContent;
+            check.append(cb, name);
+            const btn = document.createElement('button');
+            btn.className = 'modality-trigger sensor-sub-modal';
+            btn.type = 'button';
+            btn.textContent = '单模态';
+            btn.title = '查看该传感器实时图像';
+            btn.onclick = () => openSensorModality(String(s.id));
+            row.append(check, btn);
+            box.append(row);
+          });
+        });
+      }
+      function setSensorSingle(input) {
+        sensorDisplay.sensors[String(input.dataset.sensorId)] = input.checked;
         refreshSensorVisibility();
       }
 
@@ -858,11 +938,148 @@
         return prop;
       }
 
+      const PURSUIT_PHASES = {
+        tracking: '跟踪', pursuit: '追击', encircle: '围捕',
+        captured: '算法编队锁定（非物理拦截）'
+      };
+      function phaseAt(rows, epoch) {
+        let low = 0, high = rows.length - 1;
+        while (low < high) {
+          const middle = (low + high) >> 1;
+          if (Number(rows[middle].epoch) < epoch) low = middle + 1;
+          else high = middle;
+        }
+        const row = rows[low] || rows[rows.length - 1];
+        return PURSUIT_PHASES[row.phase] || row.phase || '待命';
+      }
+      function setPursuitStatus(message, isError = false) {
+        const status = document.getElementById('pursuit-status');
+        status.textContent = message;
+        status.classList.toggle('error', isError);
+      }
+      function setPursuitVisible(visible) { ds.pursuit.show = !!visible; }
+      function setPursuitTargetOptions(targets) {
+        const select = document.getElementById('pursuit-target');
+        const previous = select.value;
+        select.replaceChildren();
+        const ids = Object.keys(targets || {}).sort((a, b) => Number(a) - Number(b));
+        if (!ids.length) {
+          const option = document.createElement('option');
+          option.value = ''; option.textContent = '暂无可围捕目标'; select.append(option); return;
+        }
+        ids.forEach((id) => {
+          const option = document.createElement('option');
+          option.value = id; option.textContent = '目标 ' + id; select.append(option);
+        });
+        if (ids.includes(previous)) select.value = previous;
+      }
+      function renderPursuit(result, options = {}) {
+        ds.pursuit.entities.removeAll();
+        pursuitEntities = [];
+        pursuitResult = result && result.available ? result : null;
+        if (!pursuitResult) return;
+        const colors = ['#00e5ff', '#ff5ea8', '#c6f06a'];
+        const interceptors = pursuitResult.interceptors || [];
+        const allRows = interceptors.flatMap((item) => item.trajectory || []);
+        const targetRows = pursuitResult.target_track || [];
+        if (!allRows.length || !targetRows.length) return;
+        const firstEpoch = Math.min(...allRows.map((row) => Number(row.epoch)));
+        const lastEpoch = Math.max(...allRows.map((row) => Number(row.epoch)));
+        if (options.resetClock) {
+          const currentStart = Cesium.JulianDate.toDate(viewer.clock.startTime).getTime() / 1000;
+          const currentStop = Cesium.JulianDate.toDate(viewer.clock.stopTime).getTime() / 1000;
+          const start = Math.min(firstEpoch, currentStart);
+          const stop = Math.max(lastEpoch + 1, currentStop);
+          viewer.clock.startTime = Cesium.JulianDate.fromDate(new Date(start * 1000));
+          viewer.clock.stopTime = Cesium.JulianDate.fromDate(new Date(stop * 1000));
+          viewer.clock.currentTime = Cesium.JulianDate.fromDate(new Date(firstEpoch * 1000));
+          viewer.clock.clockRange = Cesium.ClockRange.LOOP_STOP;
+          viewer.clock.multiplier = 1;
+          viewer.clock.shouldAnimate = true;
+          try { viewer.timeline.zoomTo(viewer.clock.startTime, viewer.clock.stopTime); } catch (e) {}
+        }
+        const targetPositions = targetRows.map((row) => Cesium.Cartesian3.fromDegrees(
+          row.location[0], row.location[1], Math.max(Number(row.location[2]) || 0, 8)));
+        ds.pursuit.entities.add({
+          polyline: { positions: targetPositions, width: 2,
+            material: new Cesium.PolylineDashMaterialProperty({
+              color: Cesium.Color.fromCssColorString('#ffe066').withAlpha(0.9), dashLength: 12
+            }) }
+        });
+        const targetProp = sampleProp(targetRows.map((row) => [row.epoch, ...row.location]));
+        ds.pursuit.entities.add({
+          position: targetProp,
+          point: { pixelSize: 10, color: Cesium.Color.fromCssColorString('#ffe066'),
+            outlineColor: Cesium.Color.BLACK, outlineWidth: 2 },
+          label: { text: '围捕目标估计', font: '12px sans-serif',
+            fillColor: Cesium.Color.fromCssColorString('#ffe066'),
+            style: Cesium.LabelStyle.FILL_AND_OUTLINE, outlineColor: Cesium.Color.BLACK,
+            pixelOffset: new Cesium.Cartesian2(0, -17) }
+        });
+        interceptors.forEach((item, index) => {
+          const rows = item.trajectory || [];
+          if (!rows.length) return;
+          const color = Cesium.Color.fromCssColorString(colors[index % colors.length]);
+          const position = sampleProp(rows.map((row) => [row.epoch, ...row.location]));
+          const entity = ds.pursuit.entities.add({
+            position,
+            orientation: new Cesium.VelocityOrientationProperty(position),
+            model: { uri: '../Models/wrj.glb', scale: 2.0, minimumPixelSize: 50,
+              silhouetteColor: color, silhouetteSize: 2 },
+            path: { width: 3, material: new Cesium.ColorMaterialProperty(color.withAlpha(0.92)),
+              leadTime: lastEpoch - firstEpoch + 1, trailTime: lastEpoch - firstEpoch + 1, resolution: 1 },
+            label: { text: new Cesium.CallbackProperty((time) => {
+                const epoch = Cesium.JulianDate.toDate(time).getTime() / 1000;
+                return (item.id || '拦截机 ' + (index + 1)) + ' · ' + phaseAt(rows, epoch);
+              }, false), font: '12px sans-serif', fillColor: color,
+              style: Cesium.LabelStyle.FILL_AND_OUTLINE, outlineColor: Cesium.Color.BLACK,
+              pixelOffset: new Cesium.Cartesian2(0, -34) }
+          });
+          pursuitEntities.push(entity);
+        });
+        ds.pursuit.show = document.getElementById('show-pursuit').checked;
+        const summary = pursuitResult.summary || {};
+        const lockStatus = summary.captured
+          ? '算法判定编队锁定，不代表真实物理拦截'
+          : '算法未达到编队锁定条件';
+        const age = Number(summary.max_track_age_s || 0);
+        const ageStatus = age > 0.5 ? `；末段外推 ${age.toFixed(1)} 秒` : '';
+        setPursuitStatus(`三架拦截机 · ${lockStatus}${ageStatus}`);
+      }
+      async function loadPursuitResult() {
+        try {
+          const response = await fetch(API_BASE + '/api/situation/pursuit', {cache: 'no-store'});
+          if (response.status === 401) { location.href = '/login?next=/portal#decision'; return; }
+          const result = await response.json();
+          if (result.ok && result.available) renderPursuit(result);
+        } catch (error) { /* Optional overlay; the base situation remains usable. */ }
+      }
+      async function runPursuit() {
+        const button = document.getElementById('pursuit-run');
+        const targetId = document.getElementById('pursuit-target').value;
+        if (!targetId) { setPursuitStatus('当前没有可选择的目标', true); return; }
+        button.disabled = true;
+        setPursuitStatus('正在计算协同跟踪与围捕轨迹…');
+        try {
+          const response = await fetch(API_BASE + '/api/situation/pursuit/run', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({target_id: Number(targetId)})
+          });
+          if (response.status === 401) { location.href = '/login?next=/portal#decision'; return; }
+          const result = await response.json();
+          if (!result.ok) { setPursuitStatus(result.msg || '围捕推演失败', true); return; }
+          renderPursuit(result, {resetClock: true});
+        } catch (error) { setPursuitStatus('围捕接口暂不可用：' + error, true); }
+        finally { button.disabled = false; }
+      }
+
       let situationLoadSequence = 0;
       function clearSituation() {
         Object.values(ds).forEach((d) => d.entities.removeAll());
         fusionTargets.clear();
         truthEntities.clear();
+        pursuitResult = null;
+        pursuitEntities = [];
         selectedTargetId = null;
         resetAlertLog();
         viewer.selectedEntity = undefined;
@@ -872,7 +1089,12 @@
           sensorEntities.models[kind] = [];
           sensorEntities.labels[kind] = [];
           sensorEntities.ranges[kind] = [];
+          sensorEntities.ids[kind] = [];
         });
+        sensorDisplay.sensors = {};
+        scenarioSensors = [];
+        renderSensorSublists([]);
+        setPursuitStatus('选择目标后可生成反制决策轨迹');
       }
 
       async function loadSituation() {
@@ -891,6 +1113,8 @@
         if (requestSequence !== situationLoadSequence) return;
         if (!rep.ok) { st.textContent = '❌ ' + rep.msg; return; }
         const dur = Math.max(rep.t1 - rep.t0, 1);
+        scenarioSensors = rep.sensors || [];
+        setPursuitTargetOptions(Object.keys(rep.truth || {}).length ? rep.truth : rep.fused);
 
         /* ---- 三层防护区域: 以场景中心为圆心，半透明圆面+边界线 ---- */
         const c = rep.center || [116.397, 39.909, 50];
@@ -953,6 +1177,7 @@
             },
           });
           const kind = SENSOR_KINDS.includes(s.kind) ? s.kind : 'active_radar';
+          sensorEntities.ids[kind].push(String(s.id));
           sensorEntities.models[kind].push(modelEntity);
           const labelEntity = ds.sensorLabels.entities.add({
             position: modelPos,
@@ -974,6 +1199,7 @@
           sensorEntities.ranges[kind].push(rangeEntity);
           maxRange = Math.max(maxRange, s.range_m);
         });
+        renderSensorSublists(rep.sensors);
         refreshSensorVisibility();
 
         /* ---- 融合态势: 按类别选型模型 + 平滑航迹 + 类别/置信标签 ---- */
@@ -985,7 +1211,9 @@
                        (meta.mean_conf != null ? ' · 置信' + meta.mean_conf : '');
           const mdl = MODEL_BY_CLASS[meta.class_fused] || MODEL_DEFAULT;
           const color = tcol(gid);
-          const threatRing = ds.fusion.entities.add(createThreatRing(prop, meta.threat_mean, Number(gid) || 0));
+          // 仅将呼吸圈视觉标为高威胁；目标详情和算法评估仍使用原始威胁值。
+          const threatRing = ds.fusion.entities.add(createThreatRing(
+            prop, meta.threat_mean, Number(gid) || 0, THREAT_RING_LEVELS.high));
           threatRing._targetListId = String(gid);
           const entity = ds.fusion.entities.add({
             position: prop,
@@ -1051,6 +1279,7 @@
         st.textContent = '✅ 场景「' + rep.scene_name + '」· ' + (rep.sensors || []).length +
           ' 传感器 · ' + Object.keys(rep.fused || {}).length + ' 融合目标 · ' +
           Object.keys(rep.truth || {}).length + ' 真值航迹';
+        loadPursuitResult();
       }
 
       function reload() { loadSituation(); }
